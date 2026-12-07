@@ -42,7 +42,6 @@ export function QueuePage(): React.JSX.Element {
       <div className="page queue-page">
         <header className="library-head">
           <div>
-            <span className="eyebrow">Playback</span>
             <h1>Queue</h1>
             <p>Nothing queued yet. Your next watch is one click away.</p>
           </div>
@@ -71,7 +70,6 @@ export function QueuePage(): React.JSX.Element {
     <div className="page queue-page">
       <header className="library-head">
         <div>
-          <span className="eyebrow">Playback</span>
           <h1>Queue</h1>
           <p>
             {queue.length} {queue.length === 1 ? 'item' : 'items'} · {formatTime(totalDuration(queue), true)}
@@ -90,7 +88,6 @@ export function QueuePage(): React.JSX.Element {
       <section className="now-playing-card">
         <div className="now-art">
           <MediaArt item={item} iconSize={40} />
-          <div className="now-art-glow" />
         </div>
         <div className="now-info">
           <span className="eyebrow">
@@ -133,10 +130,7 @@ export function QueuePage(): React.JSX.Element {
 
       <section className="section queue-section">
         <div className="section-head">
-          <div>
-            <span className="eyebrow">Session</span>
-            <h2>Up next</h2>
-          </div>
+          <h2>Up next</h2>
           <button className="text-button" onClick={() => void openMediaFiles()}>
             <Plus size={15} /> Add media
           </button>

@@ -120,7 +120,7 @@ export function MediaCard({
         <div className="card-top">
           {item.hdr ? <span className="chip hdr">HDR</span> : null}
           {resolution ? <span className="chip">{resolution}</span> : null}
-          {item.kind === 'audio' ? <span className="chip">AUDIO</span> : null}
+          {item.kind === 'audio' ? <span className="chip">Audio</span> : null}
         </div>
         <span className="card-duration">{formatTime(item.duration)}</span>
         <button

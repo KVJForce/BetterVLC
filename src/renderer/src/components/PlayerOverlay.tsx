@@ -457,7 +457,6 @@ function AudioStage({ item, playing }: { item: MediaInfo; playing: boolean }): R
       <div className="audio-content">
         <div className="audio-cover">
           {cover ? <img src={cover} alt="" /> : <Music2 size={64} />}
-          <span className="cover-glint" />
         </div>
         <div className="audio-title">{item.title}</div>
         <div className="audio-artist">
@@ -493,7 +492,6 @@ function MiniPlayer({
       <div className="mini-progress">
         <div style={{ width: `${progress}%` }} />
       </div>
-      <div className="mini-glow" />
       <div className={`mini-art ${item.kind === 'audio' ? 'is-audio' : ''}`}>
         {cover ? (
           <img src={cover} alt="" />

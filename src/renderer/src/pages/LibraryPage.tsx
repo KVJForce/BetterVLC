@@ -68,7 +68,6 @@ export function LibraryPage(): React.JSX.Element {
     <div className="page library-page">
       <header className="library-head">
         <div>
-          <span className="eyebrow">Collection</span>
           <h1>Library</h1>
           <p>
             {filtered.length} {filtered.length === 1 ? 'title' : 'titles'}

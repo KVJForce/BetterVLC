@@ -6,8 +6,7 @@ import {
   Layers,
   LibraryBig,
   Play,
-  Plus,
-  Sparkles
+  Plus
 } from 'lucide-react'
 import { motion } from 'framer-motion'
 import type { MediaInfo } from '../../../shared/types'
@@ -50,13 +49,13 @@ export function HomePage(): React.JSX.Element {
       <header className="home-head">
         <div>
           <span className="eyebrow">{date}</span>
-          <h1>Your media, beautifully played.</h1>
+          <h1>Your library, without the noise.</h1>
           <p>
             {!loaded
-              ? 'Loading your library…'
+              ? 'Reading your library…'
               : items.length
-                ? `${items.length} titles across ${folders.length} ${folders.length === 1 ? 'folder' : 'folders'}. No codec left behind.`
-                : 'Drop in a file, add a folder, or open a stream. BetterVLC handles the rest.'}
+                ? `${items.length} titles across ${folders.length} ${folders.length === 1 ? 'folder' : 'folders'}, ready when you are.`
+                : 'Add a folder, open a file, or paste a stream. BetterVLC does the rest.'}
           </p>
         </div>
         <div className="home-actions">
@@ -74,9 +73,7 @@ export function HomePage(): React.JSX.Element {
       {!loaded ? (
         <section className="hero hero-empty" aria-busy="true">
           <div className="empty-hero-content">
-            <span className="hero-eyebrow">
-              <Sparkles size={14} /> Loading
-            </span>
+            <span className="hero-eyebrow">Just a moment</span>
             <h2>Reading your library.</h2>
             <p>Gathering titles, artwork and playback details.</p>
           </div>
@@ -96,8 +93,7 @@ export function HomePage(): React.JSX.Element {
           <div className="hero-wash" />
           <div className="hero-content">
             <span className="hero-eyebrow">
-              <Sparkles size={14} />
-              {heroProgress > 0.01 ? 'Continue watching' : 'Featured in your library'}
+              {heroProgress > 0.01 ? 'Continue watching' : 'From your library'}
             </span>
             <h2>{hero.title}</h2>
             <p>
@@ -154,17 +150,12 @@ export function HomePage(): React.JSX.Element {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         >
-          <div className="hero-orbit orbit-one" />
-          <div className="hero-orbit orbit-two" />
-          <div className="hero-glow" />
           <div className="empty-hero-content">
-            <span className="hero-eyebrow">
-              <Sparkles size={14} /> Everything plays
-            </span>
+            <span className="hero-eyebrow">The projector is warm</span>
             <h2>Drop anything.<br />It just plays.</h2>
             <p>
-              MKV, HEVC, AV1, FLAC, HLS, RTSP — BetterVLC brings a full FFmpeg engine and a
-              beautiful face to every file you own.
+              MKV, HEVC, AV1, FLAC, HLS, RTSP. A full FFmpeg engine sits behind every file,
+              with nothing standing between you and the picture.
             </p>
             <div className="hero-buttons">
               <button className="button primary large" onClick={() => void openMediaFiles()}>
@@ -188,10 +179,7 @@ export function HomePage(): React.JSX.Element {
       {continueItems.length ? (
         <section className="section">
           <div className="section-head">
-            <div>
-              <span className="eyebrow">Pick up where you left off</span>
-              <h2>Continue watching</h2>
-            </div>
+            <h2>Continue watching</h2>
             <button className="text-button" onClick={() => setView('library')}>
               See all <ArrowRight size={15} />
             </button>
@@ -207,10 +195,7 @@ export function HomePage(): React.JSX.Element {
       {recent.length ? (
         <section className="section">
           <div className="section-head">
-            <div>
-              <span className="eyebrow">Fresh in your collection</span>
-              <h2>Recently added</h2>
-            </div>
+            <h2>Recently added</h2>
             <button className="text-button" onClick={() => setView('library')}>
               View library <ArrowRight size={15} />
             </button>
@@ -226,10 +211,7 @@ export function HomePage(): React.JSX.Element {
       {folders.length ? (
         <section className="section">
           <div className="section-head">
-            <div>
-              <span className="eyebrow">Sources</span>
-              <h2>Your folders</h2>
-            </div>
+            <h2>Your folders</h2>
             <button className="text-button" onClick={() => void addFolder()}>
               Add folder <Plus size={15} />
             </button>
@@ -271,18 +253,18 @@ export function HomePage(): React.JSX.Element {
           <div className="feature-grid">
             <FeatureCard
               icon={<Film size={20} />}
-              title="Plays everything"
-              text="A complete FFmpeg pipeline decodes, remuxes and transcodes on the fly — so old AVI files and 4K HEVC look equally effortless."
+              title="Plays what you have"
+              text="A complete FFmpeg pipeline decodes, remuxes and transcodes on the fly, from old AVI files to 4K HEVC."
             />
             <FeatureCard
               icon={<Captions size={20} />}
-              title="Subtitles, perfected"
-              text="SRT, ASS, SSA and VTT with delay control, custom typography and styling that looks like it belongs."
+              title="Subtitles that fit"
+              text="SRT, ASS, SSA and VTT with delay control, custom typography and styling that belongs on screen."
             />
             <FeatureCard
               icon={<LibraryBig size={20} />}
-              title="A library worth browsing"
-              text="Artwork, resume points and instant search. Your collection finally gets the presentation it deserves."
+              title="A library you can scan"
+              text="Artwork, resume points and instant search, arranged so the next thing to watch is easy to find."
             />
           </div>
         </section>

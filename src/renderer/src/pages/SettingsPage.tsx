@@ -6,10 +6,12 @@ import {
   Info,
   LibraryBig,
   Monitor,
+  Moon,
   Palette,
   PlayCircle,
   RefreshCw,
   RotateCcw,
+  Sun,
   Trash2,
   Volume2
 } from 'lucide-react'
@@ -19,6 +21,7 @@ import { useLibrary } from '../store/library'
 import { useHistory } from '../store/history'
 import { useUi } from '../store/ui'
 import { addFolder } from '../lib/actions'
+import { Logo } from '../components/Logo'
 
 const SECTIONS = [
   { id: 'appearance', label: 'Appearance', icon: Palette },
@@ -30,11 +33,11 @@ const SECTIONS = [
 ]
 
 const ACCENTS: Array<{ id: Accent; label: string }> = [
-  { id: 'violet', label: 'Iris' },
-  { id: 'cyan', label: 'Cyan' },
-  { id: 'amber', label: 'Amber' },
+  { id: 'lamp', label: 'Lamp' },
+  { id: 'ice', label: 'Ice' },
   { id: 'rose', label: 'Rose' },
-  { id: 'emerald', label: 'Emerald' }
+  { id: 'moss', label: 'Moss' },
+  { id: 'slate', label: 'Slate' }
 ]
 
 export function SettingsPage(): React.JSX.Element {
@@ -57,9 +60,8 @@ export function SettingsPage(): React.JSX.Element {
     <div className="page settings-page">
       <header className="library-head">
         <div>
-          <span className="eyebrow">Preferences</span>
           <h1>Settings</h1>
-          <p>Make BetterVLC feel like yours.</p>
+          <p>Make the room yours.</p>
         </div>
       </header>
 
@@ -87,8 +89,8 @@ export function SettingsPage(): React.JSX.Element {
                 <Segmented<ThemeMode>
                   value={settings.theme}
                   options={[
-                    { value: 'dark', label: 'Dark', icon: <Monitor size={14} /> },
-                    { value: 'light', label: 'Light', icon: <Monitor size={14} /> },
+                    { value: 'dark', label: 'Dark', icon: <Moon size={14} /> },
+                    { value: 'light', label: 'Light', icon: <Sun size={14} /> },
                     { value: 'system', label: 'System', icon: <Monitor size={14} /> }
                   ]}
                   onChange={(value) => settings.update({ theme: value })}
@@ -207,7 +209,7 @@ export function SettingsPage(): React.JSX.Element {
                   </div>
                 </SettingRow>
               </SettingsCard>
-              <SettingsCard title="Style" description="Typography that reads beautifully over any frame.">
+              <SettingsCard title="Style" description="Type that stays legible over the picture.">
                 <div className="subtitle-preview" style={{ fontFamily: settings.subtitle.fontFamily }}>
                   <span
                     style={{
@@ -220,7 +222,7 @@ export function SettingsPage(): React.JSX.Element {
                     This is how your subtitles will look.
                   </span>
                 </div>
-                <SettingRow label="Font" description="A typeface with a little personality.">
+                <SettingRow label="Font" description="The typeface used for subtitle text.">
                   <Select
                     value={settings.subtitle.fontFamily}
                     options={[
@@ -429,12 +431,12 @@ export function SettingsPage(): React.JSX.Element {
 
           {section === 'about' ? (
             <>
-              <SettingsCard title="BetterVLC" description="A modern face for the world's most capable media engine.">
+              <SettingsCard title="BetterVLC" description="A desktop player built on FFmpeg.">
                 <div className="about-hero">
-                  <div className="about-mark">▶</div>
+                  <div className="about-mark"><Logo size={28} /></div>
                   <div>
                     <h2>BetterVLC 1.0</h2>
-                    <p>Everything plays. Beautifully.</p>
+                    <p>Everything plays.</p>
                   </div>
                 </div>
                 <div className="about-grid">
@@ -443,7 +445,7 @@ export function SettingsPage(): React.JSX.Element {
                   <div className="wide"><span>FFmpeg</span><strong className="path-text">{info?.ffmpeg ?? '—'}</strong></div>
                 </div>
               </SettingsCard>
-              <SettingsCard title="Credits" description="Standing on the shoulders of giants.">
+              <SettingsCard title="Credits" description="The open-source tools behind the player.">
                 <p className="settings-note">
                   Playback, probing and conversion are powered by FFmpeg. The interface is built with
                   Electron, React and Framer Motion. BetterVLC is an independent project inspired by the

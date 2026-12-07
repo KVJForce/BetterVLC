@@ -28,6 +28,8 @@ export function Visualizer({ playing }: { playing: boolean }): React.JSX.Element
 
     const bars = 72
     const smoothed = new Float32Array(bars)
+    const accent =
+      getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#dfa45c'
 
     const draw = (): void => {
       frame = requestAnimationFrame(draw)
@@ -35,11 +37,6 @@ export function Visualizer({ playing }: { playing: boolean }): React.JSX.Element
       const analyser = playback.getAnalyser()
       const data = new Uint8Array(analyser?.frequencyBinCount ?? 0)
       if (analyser && playing) analyser.getByteFrequencyData(data)
-
-      const gradient = context.createLinearGradient(0, height, 0, height * 0.15)
-      gradient.addColorStop(0, 'rgba(139, 92, 246, 0.95)')
-      gradient.addColorStop(0.55, 'rgba(34, 211, 238, 0.75)')
-      gradient.addColorStop(1, 'rgba(255, 255, 255, 0.08)')
 
       const barWidth = width / bars
       const baseY = height
@@ -52,13 +49,14 @@ export function Visualizer({ playing }: { playing: boolean }): React.JSX.Element
         const barHeight = Math.max(3, smoothed[i] * height * 0.72)
         const x = i * barWidth + barWidth * 0.22
         const w = barWidth * 0.56
-        context.fillStyle = gradient
+        context.fillStyle = accent
+        context.globalAlpha = 0.5
         context.beginPath()
-        context.roundRect(x, baseY - barHeight, w, barHeight, w / 2)
+        context.roundRect(x, baseY - barHeight, w, barHeight, 1)
         context.fill()
-        context.globalAlpha = 0.22
+        context.globalAlpha = 0.16
         context.beginPath()
-        context.roundRect(x, baseY, w, Math.min(barHeight * 0.28, 14), w / 2)
+        context.roundRect(x, baseY, w, Math.min(barHeight * 0.28, 14), 1)
         context.fill()
         context.globalAlpha = 1
       }

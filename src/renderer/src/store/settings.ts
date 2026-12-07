@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 export type ThemeMode = 'dark' | 'light' | 'system'
-export type Accent = 'violet' | 'cyan' | 'amber' | 'rose' | 'emerald'
+export type Accent = 'lamp' | 'ice' | 'rose' | 'moss' | 'slate'
 
 export interface SubtitleSettings {
   enabled: boolean
@@ -81,7 +81,7 @@ const defaultEq: EqSettings = {
 
 const baseSettings = {
   theme: 'dark' as ThemeMode,
-  accent: 'violet' as Accent,
+  accent: 'lamp' as Accent,
   reduceMotion: false,
   volume: 0.8,
   autoplay: true,
@@ -113,7 +113,7 @@ export const useSettings = create<SettingsState>()(
     }),
     {
       name: 'bettervlc-settings',
-      version: 1,
+      version: 2,
       migrate: (persisted, version) => {
         const saved = (persisted ?? {}) as Partial<SettingsState>
         const eq = { ...defaultEq, ...(saved.eq ?? {}) }
@@ -129,6 +129,18 @@ export const useSettings = create<SettingsState>()(
           // Version 0 stored the same shape without a version field; the
           // defaults above fill anything that predates a setting.
           migrated.reduceMotion ??= false
+        }
+        if (version < 2) {
+          // Version 1 used generic color names. Keep the nearest equivalent.
+          const legacy = String(saved.accent ?? '')
+          const renamed: Record<string, Accent> = {
+            violet: 'lamp',
+            amber: 'lamp',
+            cyan: 'ice',
+            rose: 'rose',
+            emerald: 'moss'
+          }
+          migrated.accent = renamed[legacy] ?? 'lamp'
         }
         return migrated as SettingsState
       },

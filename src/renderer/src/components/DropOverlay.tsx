@@ -20,8 +20,6 @@ export function DropOverlay({ active }: { active: boolean }): React.JSX.Element 
             exit={{ scale: 0.98, y: 8 }}
             transition={{ type: 'spring', stiffness: 380, damping: 30 }}
           >
-            <div className="drop-orbit orbit-one" />
-            <div className="drop-orbit orbit-two" />
             <span className="drop-icon">
               <UploadCloud size={34} />
             </span>

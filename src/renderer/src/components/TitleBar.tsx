@@ -17,11 +17,8 @@ export function TitleBar(): React.JSX.Element {
   return (
     <header className="titlebar">
       <div className="titlebar-brand">
-        <Logo size={26} />
-        <span className="wordmark">
-          Better<span>VLC</span>
-        </span>
-        <span className="beta-pill">BETA</span>
+        <Logo size={24} />
+        <span className="wordmark">BetterVLC</span>
       </div>
       <div className="titlebar-drag" />
       <div className="titlebar-controls">

@@ -46,7 +46,6 @@ export function QueueDrawer(): React.JSX.Element {
           >
             <header className="drawer-head">
               <div>
-                <span className="eyebrow">Up next</span>
                 <h2>Playback queue</h2>
                 <p>
                   {queue.length} {queue.length === 1 ? 'item' : 'items'}
