@@ -201,7 +201,7 @@
 .palette-foot kbd {
   height: 18px;
   min-width: 18px;
-  font-size: 9.5px;
+  font-size: 11px;
 }
 
 /* Modals ----------------------------------------------------- */
@@ -353,7 +353,7 @@
   background: var(--surface);
   border: 1px solid var(--border-soft);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   transition:
     color 0.12s var(--ease-out),
     background 0.12s var(--ease-out),
@@ -625,7 +625,7 @@
   color: var(--muted-2);
   border: 1px solid var(--border-soft);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 400;
 }
 

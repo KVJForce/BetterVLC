@@ -105,8 +105,8 @@ export function SettingsPage(): React.JSX.Element {
                       onClick={() => settings.update({ accent: accent.id })}
                       title={accent.label}
                     >
-                      <span />
-                      {accent.label}
+                      <span className="swatch-color" />
+                      <span className="swatch-label">{accent.label}</span>
                     </button>
                   ))}
                 </div>

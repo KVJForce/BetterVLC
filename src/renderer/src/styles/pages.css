@@ -327,7 +327,7 @@
 .now-progress span {
   color: var(--muted-2);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -364,7 +364,7 @@
   margin-top: 12px;
   color: var(--muted-2);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
 }
 
 .queue-section {
@@ -407,7 +407,7 @@
   justify-content: center;
   color: var(--muted-2);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -450,7 +450,7 @@
 .queue-duration {
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -525,8 +525,7 @@
 
 .settings-nav-item.active {
   color: var(--text);
-  background: var(--hover);
-  box-shadow: inset 2px 0 0 var(--accent);
+  background: var(--accent-soft);
 }
 
 .settings-nav-item.active svg {
@@ -623,9 +622,9 @@
   width: 60px;
   padding: 8px 4px;
   border-radius: 6px;
-  color: var(--muted);
+  color: var(--text-soft);
   border: 1px solid var(--border-soft);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   transition:
     border-color 0.14s var(--ease-out),
@@ -633,11 +632,17 @@
     color 0.14s var(--ease-out);
 }
 
-.accent-swatch span {
+.accent-swatch .swatch-color {
   width: 26px;
   height: 26px;
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.accent-swatch .swatch-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: inherit;
 }
 
 .accent-swatch:hover {
@@ -651,23 +656,23 @@
   background: var(--hover);
 }
 
-.accent-swatch.accent-lamp span {
+.accent-swatch.accent-lamp .swatch-color {
   background: #dfa45c;
 }
 
-.accent-swatch.accent-ice span {
+.accent-swatch.accent-ice .swatch-color {
   background: #6fb3c0;
 }
 
-.accent-swatch.accent-rose span {
+.accent-swatch.accent-rose .swatch-color {
   background: #cf8790;
 }
 
-.accent-swatch.accent-moss span {
+.accent-swatch.accent-moss .swatch-color {
   background: #96a97a;
 }
 
-.accent-swatch.accent-slate span {
+.accent-swatch.accent-slate .swatch-color {
   background: #829dbb;
 }
 
@@ -686,7 +691,7 @@
   min-width: 44px;
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -760,7 +765,7 @@
 .eq-value {
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -775,7 +780,7 @@
 .eq-freq {
   color: var(--muted-2);
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 11px;
 }
 
 .eq-actions {
@@ -838,7 +843,7 @@
 .folder-settings-count {
   color: var(--muted-2);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -917,7 +922,7 @@
 
 .path-text {
   font-family: var(--font-mono);
-  font-size: 10.5px !important;
+  font-size: 11px !important;
 }
 
 .credit-chips {

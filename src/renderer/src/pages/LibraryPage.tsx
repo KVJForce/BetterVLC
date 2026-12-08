@@ -7,6 +7,7 @@ import {
   Music2,
   Play,
   Plus,
+  Radio,
   RefreshCw,
   Search,
   X
@@ -32,6 +33,7 @@ export function LibraryPage(): React.JSX.Element {
   const libraryFolder = useUi((state) => state.libraryFolder)
   const setLibraryFolder = useUi((state) => state.setLibraryFolder)
   const setView = useUi((state) => state.setView)
+  const setUrlOpen = useUi((state) => state.setUrlOpen)
   const [filter, setFilter] = useState<Filter>('all')
   const [sort, setSort] = useState<Sort>('recent')
   const [layout, setLayout] = useState<'grid' | 'list'>('grid')
@@ -168,6 +170,9 @@ export function LibraryPage(): React.JSX.Element {
             <button className="button ghost" onClick={() => void openMediaFiles()}>
               Open a file
             </button>
+            <button className="button ghost" onClick={() => setUrlOpen(true)}>
+              <Radio size={15} /> Open stream
+            </button>
           </div>
         </div>
       ) : filtered.length === 0 ? (
@@ -186,25 +191,32 @@ export function LibraryPage(): React.JSX.Element {
             Clear filters
           </button>
         </div>
-      ) : layout === 'grid' ? (
-        <div className="media-grid library-grid">
-          {filtered.map((item) => (
-            <MediaCard key={item.id} item={item} queue={filtered} />
-          ))}
-        </div>
       ) : (
-        <div className="media-list">
-          <div className="list-head">
-            <span>Title</span>
-            <span>Source</span>
-            <span>Format</span>
-            <span>Duration</span>
-            <span />
-          </div>
-          {filtered.map((item) => (
-            <LibraryRow key={item.id} item={item} queue={filtered} />
-          ))}
-        </div>
+        <section aria-labelledby="library-heading">
+          <h2 id="library-heading" className="sr-only">
+            Library items
+          </h2>
+          {layout === 'grid' ? (
+            <div className="media-grid library-grid">
+              {filtered.map((item) => (
+                <MediaCard key={item.id} item={item} queue={filtered} />
+              ))}
+            </div>
+          ) : (
+            <div className="media-list">
+              <div className="list-head">
+                <span>Title</span>
+                <span>Source</span>
+                <span>Format</span>
+                <span>Duration</span>
+                <span />
+              </div>
+              {filtered.map((item) => (
+                <LibraryRow key={item.id} item={item} queue={filtered} />
+              ))}
+            </div>
+          )}
+        </section>
       )}
 
       {filtered.length ? (

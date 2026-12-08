@@ -56,12 +56,16 @@ export function MediaCard({
   const showContextMenu = useUi((state) => state.showContextMenu)
   const toast = useUi((state) => state.toast)
   const resolution = resolutionLabel(item.width, item.height)
+  const format = item.container.split(',')[0]?.toUpperCase()
   const meta =
-    item.kind === 'audio'
-      ? [item.tags?.artist, formatTime(item.duration)].filter(Boolean).join(' · ')
-      : [resolution, item.container.split(',')[0]?.toUpperCase(), formatTime(item.duration)]
-          .filter(Boolean)
-          .join(' · ')
+    (item.kind === 'audio'
+      ? [item.tags?.artist, item.tags?.album]
+      : [resolution, item.videoCodec?.toUpperCase()]
+    )
+      .filter(Boolean)
+      .join(' · ') ||
+    format ||
+    ''
 
   const openMenu = (x: number, y: number): void => {
     showContextMenu({

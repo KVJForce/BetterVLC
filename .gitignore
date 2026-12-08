@@ -9,3 +9,4 @@ vlc-src/
 *.tsbuildinfo
 .DS_Store
 Thumbs.db
+.obsidian/

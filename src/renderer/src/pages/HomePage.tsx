@@ -6,7 +6,8 @@ import {
   Layers,
   LibraryBig,
   Play,
-  Plus
+  Plus,
+  Radio
 } from 'lucide-react'
 import { motion } from 'framer-motion'
 import type { MediaInfo } from '../../../shared/types'
@@ -26,6 +27,7 @@ export function HomePage(): React.JSX.Element {
   const entries = useHistory((state) => state.entries)
   const setView = useUi((state) => state.setView)
   const setLibraryFolder = useUi((state) => state.setLibraryFolder)
+  const setUrlOpen = useUi((state) => state.setUrlOpen)
   const playItem = usePlayer((state) => state.playItem)
 
   const continueItems = items
@@ -165,6 +167,10 @@ export function HomePage(): React.JSX.Element {
               <button className="button glass large" onClick={() => void addFolder()}>
                 <FolderPlus size={17} />
                 Add a folder
+              </button>
+              <button className="button ghost large" onClick={() => setUrlOpen(true)}>
+                <Radio size={17} />
+                Open a stream
               </button>
             </div>
             <div className="format-ticker">

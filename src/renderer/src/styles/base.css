@@ -44,7 +44,7 @@
   --text: #efe9de;
   --text-soft: #cfc7b9;
   --muted: #a49a8b;
-  --muted-2: #7d7467;
+  --muted-2: #92897b;
   --border: rgba(239, 233, 222, 0.12);
   --border-soft: rgba(239, 233, 222, 0.07);
   --border-strong: rgba(239, 233, 222, 0.2);
@@ -74,8 +74,8 @@
   --hover-strong: rgba(31, 27, 22, 0.08);
   --text: #221d17;
   --text-soft: #4c4438;
-  --muted: #706658;
-  --muted-2: #91867a;
+  --muted: #6a6054;
+  --muted-2: #71675b;
   --border: rgba(31, 27, 22, 0.14);
   --border-soft: rgba(31, 27, 22, 0.08);
   --border-strong: rgba(31, 27, 22, 0.22);
@@ -274,6 +274,19 @@ h4,
   font-size: 12px;
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 .dot {
@@ -578,7 +591,7 @@ h4,
   background: transparent;
   border: 0;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 400;
   letter-spacing: 0;
 }
@@ -778,7 +791,7 @@ kbd {
   border: 1px solid var(--border-soft);
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 400;
   letter-spacing: 0;
 }

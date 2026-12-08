@@ -138,8 +138,7 @@
 
 .nav-item.active {
   color: var(--text);
-  background: var(--hover);
-  box-shadow: inset 2px 0 0 var(--accent);
+  background: var(--accent-soft);
 }
 
 .nav-item.active svg {
@@ -159,7 +158,7 @@
   color: var(--muted);
   background: var(--surface-strong);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 500;
 }
 
@@ -235,7 +234,7 @@
 .folder-count {
   color: var(--muted-2);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -293,7 +292,7 @@
   margin-left: auto;
   color: var(--muted-2);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -597,6 +596,7 @@
 
 .hero-buttons {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-top: 24px;
@@ -731,7 +731,7 @@
   color: var(--muted-2);
   border: 1px solid var(--border-soft);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   letter-spacing: 0;
 }
 
@@ -894,7 +894,7 @@
   color: rgba(255, 255, 255, 0.9);
   background: rgba(8, 6, 4, 0.62);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
@@ -990,7 +990,7 @@
   overflow: hidden;
   color: var(--muted-2);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 12px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -1050,7 +1050,7 @@
   background: rgba(8, 6, 4, 0.76);
   color: rgba(255, 255, 255, 0.9);
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 11px;
 }
 
 .folder-card-info {
@@ -1185,6 +1185,7 @@
 
 .empty-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 20px;
 }

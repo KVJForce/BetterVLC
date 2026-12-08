@@ -133,7 +133,6 @@
   max-width: 180px;
   white-space: nowrap;
   text-overflow: ellipsis;
-  opacity: 0.7;
 }
 
 .player-top-actions {
@@ -290,6 +289,16 @@
   gap: 3px;
 }
 
+.controls-right [data-tip]::after {
+  left: auto;
+  right: 0;
+  transform: translate(0, 3px);
+}
+
+.controls-right [data-tip]:hover::after {
+  transform: translate(0, 0);
+}
+
 .play-button {
   display: flex;
   align-items: center;
@@ -318,7 +327,7 @@
 
 .skip-icon {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 400;
   letter-spacing: 0;
 }
@@ -385,7 +394,7 @@
   min-width: 18px;
   color: rgba(255, 255, 255, 0.45);
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -461,14 +470,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 13px;
-  height: 13px;
-  margin-left: -6.5px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
   border-radius: 50%;
   color: var(--accent-contrast);
   background: var(--accent);
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 600;
   transform: translateY(-100%);
 }
@@ -492,14 +501,14 @@
 .scrubber-tooltip strong {
   color: #fff;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
 .scrubber-tooltip span {
   color: rgba(255, 255, 255, 0.5);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .scrubber-live {
@@ -510,7 +519,7 @@
   align-items: center;
   gap: 6px;
   color: rgba(255, 255, 255, 0.7);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -574,7 +583,7 @@
 .panel-head > span {
   color: rgba(255, 255, 255, 0.45);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -690,7 +699,7 @@
 .panel-slider strong {
   color: rgba(255, 255, 255, 0.82);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
@@ -714,7 +723,7 @@
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.08);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 400;
   transition:
     color 0.12s var(--ease-out),
@@ -779,7 +788,7 @@
   margin-top: 7px;
   color: rgba(255, 255, 255, 0.38);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -821,7 +830,7 @@
   min-width: 38px;
   color: rgba(255, 255, 255, 0.82);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -858,7 +867,7 @@
   border-radius: 5px;
   color: rgba(255, 255, 255, 0.4);
   background: rgba(255, 255, 255, 0.035);
-  font-size: 10.5px;
+  font-size: 11px;
 }
 
 .panel-engine svg {
@@ -1075,7 +1084,7 @@
   align-items: center;
   gap: 6px;
   color: var(--accent-strong);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -1093,7 +1102,7 @@
 .mini-info > span:last-child {
   color: rgba(255, 255, 255, 0.45);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
