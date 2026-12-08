@@ -402,6 +402,14 @@ auto-update was added after the hardening pass rather than as another H item.
 
 **Verified:** `npm test` → 150 passed; `npm run typecheck` and `npm run build` pass. Tests were written by two subagents against the real sources and reviewed; several spec-vs-code discrepancies were resolved in favour of the code and documented in test comments (e.g. `resumePoint` at 60 s of a 100 s item is mid-timeline, not finished; `cleanTitle` pads bare dashes; `&nbsp;` decodes to U+0020).
 
+### Task 4 — hardware-accelerated encoding — 2026-12-08
+
+**Changed:** new `src/main/hwEncode.ts` detects a working hardware H.264 encoder at runtime: `ffmpeg -encoders` proves the bundled build ships `h264_nvenc`/`h264_qsv`/`h264_amf` (verified: the bundled `ffmpeg-static` **does** include all three), then a short 320×240 test encode proves the driver works on this machine (a listed encoder can still fail — no GPU, missing `amfrt64.dll`, no MFX runtime, or NVENC's minimum frame size). The result is memoised. `streamMedia` picks the hardware encoder for transcodes when the setting is Auto, and relaunches once with `libx264` if the hardware child exits non-zero before emitting a single byte (client-abort kills are excluded). New `hwEncode` setting (Auto/Off, default Auto) flows settings → `PlaybackOptions` → `media:plan` → `StreamOptions.hwEncode` (query param `he`).
+
+**Verified:** the exact argument set the server builds (`-c:v h264_nvenc -preset p4 -rc vbr -cq 23 -profile:v high -level 4.1 -g 48 … -f mp4`) was run directly against the bundled ffmpeg: exit 0 at 320×240 and 1920×1080. On this machine (NVIDIA GPU): detection returns `h264_nvenc`, and a real end-to-end transcode of an mpeg4 AVI through the stream server produced a valid h264 fMP4 (temporary test, removed — CI has no GPU). Committed tests: `tests/hwEncode.test.ts` (encoder-list parsing incl. the ffmpeg legend line, per-encoder argument tables, detection ordering/memoisation with mocked spawn — QSV and AMF both fail on this machine, so the "first *working* encoder" logic is covered) and `tests/streamFallback.test.ts` (hardware encoder dies at start → server relaunches with libx264, no hardware-only args). `npm test` (159), `npm run typecheck`, `npm run build` all pass.
+
+**Notes:** QSV/AMF detection paths are unit-covered but were not e2e-verified on real Intel/AMD hardware. A hardware encoder that fails *mid-stream* (after bytes flowed) is not retried — only start failures are, per the task.
+
 ## Provenance
 
 | Trace | Memory file |

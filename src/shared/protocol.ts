@@ -88,6 +88,8 @@ export interface StreamOptions {
   forceTranscode: boolean
   /** Keep the source audio layout (up to 5.1+) instead of downmixing to stereo. */
   keepMultichannel: boolean
+  /** Allow hardware H.264 encoding for transcodes (Auto); false = Off. */
+  hwEncode: boolean
 }
 
 export type StreamOptionInput = Partial<StreamOptions>
@@ -108,6 +110,7 @@ export function encodeStreamOptions(id: string, options: StreamOptionInput = {})
   params.set('hw', options.hwDecode === false ? '0' : '1')
   if (options.forceTranscode) params.set('tc', '1')
   if (options.keepMultichannel) params.set('ml', '1')
+  params.set('he', options.hwEncode === false ? '0' : '1')
   return params.toString()
 }
 
@@ -124,7 +127,8 @@ export function decodeStreamOptions(params: URLSearchParams, duration = 0): Stre
     deinterlace: params.get('di') === '1',
     hwDecode: params.get('hw') !== '0',
     forceTranscode: params.get('tc') === '1',
-    keepMultichannel: params.get('ml') === '1'
+    keepMultichannel: params.get('ml') === '1',
+    hwEncode: params.get('he') !== '0'
   }
 }
 

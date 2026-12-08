@@ -177,6 +177,21 @@ export function SettingsPage(): React.JSX.Element {
                     onChange={(value) => settings.update({ keepMultichannelAudio: value })}
                   />
                 </SettingRow>
+                <SettingRow
+                  label="Hardware encoding"
+                  description="Use the GPU (NVENC, Quick Sync or AMF) for transcodes when a verified encoder is available. Off always uses libx264."
+                >
+                  <Select
+                    value={settings.hwEncode}
+                    options={[
+                      { value: 'auto', label: 'Auto' },
+                      { value: 'off', label: 'Off' }
+                    ]}
+                    onChange={(value) =>
+                      settings.update({ hwEncode: value === 'off' ? 'off' : 'auto' })
+                    }
+                  />
+                </SettingRow>
                 <SettingRow label="Deinterlace" description="Smooth out interlaced footage from older discs and broadcasts.">
                   <Toggle
                     checked={settings.deinterlace}

@@ -208,7 +208,8 @@ describe('decodeStreamOptions', () => {
         deinterlace: true,
         hwDecode: false,
         forceTranscode: true,
-        keepMultichannel: true
+        keepMultichannel: true,
+        hwEncode: false
       },
       1000
     )
@@ -219,8 +220,15 @@ describe('decodeStreamOptions', () => {
       deinterlace: true,
       hwDecode: false,
       forceTranscode: true,
-      keepMultichannel: true
+      keepMultichannel: true,
+      hwEncode: false
     })
+  })
+
+  it('defaults hwEncode to auto (true) when the param is absent', () => {
+    expect(decodeStreamOptions(new URLSearchParams('id=x')).hwEncode).toBe(true)
+    expect(encodeAndDecode({}).hwEncode).toBe(true)
+    expect(encodeAndDecode({ hwEncode: false }).hwEncode).toBe(false)
   })
 
   it('clamps start to duration-0.25 when duration > 0', () => {

@@ -13,11 +13,14 @@ export interface PlaybackSnapshot {
   rate: number
 }
 
+export type HardwareEncodeMode = 'auto' | 'off'
+
 interface PlaybackOptions {
   maxHeight: number
   deinterlace: boolean
   hwDecode: boolean
   keepMultichannel: boolean
+  hwEncode: HardwareEncodeMode
 }
 
 interface MseSession {
@@ -56,7 +59,8 @@ export class PlaybackController {
     maxHeight: 1080,
     deinterlace: false,
     hwDecode: true,
-    keepMultichannel: false
+    keepMultichannel: false,
+    hwEncode: 'auto'
   }
   private baseTime = 0
   private duration = 0
@@ -165,7 +169,8 @@ export class PlaybackController {
         deinterlace: this.options.deinterlace,
         hwDecode: this.options.hwDecode,
         forceTranscode,
-        keepMultichannel: this.options.keepMultichannel
+        keepMultichannel: this.options.keepMultichannel,
+        hwEncode: this.options.hwEncode !== 'off'
       })
     } catch (error) {
       this.fail(error instanceof Error ? error.message : 'Could not prepare playback')

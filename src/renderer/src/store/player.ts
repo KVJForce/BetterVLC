@@ -110,7 +110,8 @@ export const usePlayer = create<PlayerState>((set, get) => ({
       maxHeight: settings.maxHeight,
       deinterlace: settings.deinterlace,
       hwDecode: settings.hwDecode,
-      keepMultichannel: settings.keepMultichannelAudio
+      keepMultichannel: settings.keepMultichannelAudio,
+      hwEncode: settings.hwEncode
     })
     playback.setVolume(settings.volume)
     playback.setEq(settings.eq)
@@ -145,13 +146,15 @@ export const usePlayer = create<PlayerState>((set, get) => ({
         state.maxHeight !== previous.maxHeight ||
         state.deinterlace !== previous.deinterlace ||
         state.hwDecode !== previous.hwDecode ||
-        state.keepMultichannelAudio !== previous.keepMultichannelAudio
+        state.keepMultichannelAudio !== previous.keepMultichannelAudio ||
+        state.hwEncode !== previous.hwEncode
       ) {
         playback.configure({
           maxHeight: state.maxHeight,
           deinterlace: state.deinterlace,
           hwDecode: state.hwDecode,
-          keepMultichannel: state.keepMultichannelAudio
+          keepMultichannel: state.keepMultichannelAudio,
+          hwEncode: state.hwEncode
         })
       }
       if (state.eq !== previous.eq) playback.setEq(state.eq)
@@ -181,7 +184,8 @@ export const usePlayer = create<PlayerState>((set, get) => ({
       maxHeight: settings.maxHeight,
       deinterlace: settings.deinterlace,
       hwDecode: settings.hwDecode,
-      keepMultichannel: settings.keepMultichannelAudio
+      keepMultichannel: settings.keepMultichannelAudio,
+      hwEncode: settings.hwEncode
     })
     playback.setVolume(settings.volume)
     playback.setRate(settings.defaultSpeed)

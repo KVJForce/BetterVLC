@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import type { HardwareEncodeMode } from '../lib/playback'
 
 export type ThemeMode = 'dark' | 'light' | 'system'
 export type Accent = 'lamp' | 'ice' | 'rose' | 'moss' | 'slate'
@@ -37,6 +38,8 @@ export interface SettingsState {
   hwDecode: boolean
   /** Keep surround layouts (up to 5.1+) instead of downmixing to stereo. */
   keepMultichannelAudio: boolean
+  /** Hardware H.264 encoding for transcodes: auto-detect, or off. */
+  hwEncode: HardwareEncodeMode
   miniPlayer: boolean
   visualizer: boolean
   subtitle: SubtitleSettings
@@ -94,6 +97,7 @@ const baseSettings = {
   deinterlace: false,
   hwDecode: true,
   keepMultichannelAudio: false,
+  hwEncode: 'auto' as HardwareEncodeMode,
   miniPlayer: true,
   visualizer: true,
   subtitle: defaultSubtitle,

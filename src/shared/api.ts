@@ -16,10 +16,11 @@ export interface PlayerPlanOptions {
   forceTranscode?: boolean
   /** Keep the source audio layout (up to 5.1+) instead of downmixing to stereo. */
   keepMultichannel?: boolean
+  /** Allow hardware H.264 encoding for transcodes; false forces libx264. */
+  hwEncode?: boolean
 }
 
-export interface BetterVlcApi {
-  baseUrl: string
+export interface BetterVlcApi {  baseUrl: string
   /**
    * Per-session token the stream server requires on every media route.
    * Handed over the same way as the port: argv argument with a synchronous

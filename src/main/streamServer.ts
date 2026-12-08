@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import crypto from 'node:crypto'
 import { binaryPath, cacheDir } from './config'
 import { shouldCopyAudio, shouldCopyVideo } from './playbackPolicy'
+import { detectHardwareEncoder, hardwareEncoderArgs, type HardwareEncoder } from './hwEncode'
 import { getSource } from './registry'
 import {
   BITMAP_SUBTITLE_CODECS,
@@ -186,15 +187,23 @@ export class StreamServer {
     }
   }
 
-  private streamMedia(
+  private async streamMedia(
     req: http.IncomingMessage,
     res: http.ServerResponse,
     info: MediaInfo,
     params: URLSearchParams
-  ): void {
+  ): Promise<void> {
     const duration = info.duration || 0
-    const { start, audio, maxHeight, deinterlace, hwDecode: hw, forceTranscode, keepMultichannel } =
-      decodeStreamOptions(params, duration)
+    const {
+      start,
+      audio,
+      maxHeight,
+      deinterlace,
+      hwDecode: hw,
+      forceTranscode,
+      keepMultichannel,
+      hwEncode: hwEncodeSetting
+    } = decodeStreamOptions(params, duration)
     const audioIndex = Math.min(Math.max(audio, 0), Math.max(info.audioTracks.length - 1, 0))
 
     const args = ['-hide_banner', '-loglevel', 'error']
@@ -219,41 +228,63 @@ export class StreamServer {
 
     const hasVideo = info.kind === 'video'
     const hasAudio = info.audioTracks.length > 0
+    const videoCopy = hasVideo && shouldCopyVideo(info, { deinterlace, forceTranscode })
+
+    // Hardware encoding (Auto): detection lists the encoders the bundled
+    // ffmpeg ships and verifies one with a short test encode. Memoised.
+    let hardware: HardwareEncoder | null = null
+    if (hasVideo && !videoCopy && hwEncodeSetting) {
+      hardware = await detectHardwareEncoder()
+      if (hardware) console.log(`Hardware encoder available: ${hardware}`)
+    }
+
+    const encoderArgs = (useHardware: boolean): string[] => {
+      if (videoCopy) return ['-c:v', 'copy']
+      if (useHardware && hardware) {
+        return [
+          ...hardwareEncoderArgs(hardware),
+          '-profile:v', 'high',
+          '-level', '4.1',
+          '-g', '48',
+          '-keyint_min', '48',
+          '-pix_fmt', 'yuv420p'
+        ]
+      }
+      return [
+        '-c:v', 'libx264',
+        '-preset', 'veryfast',
+        '-crf', '21',
+        '-profile:v', 'high',
+        '-level', '4.1',
+        '-g', '48',
+        '-keyint_min', '48',
+        '-sc_threshold', '0',
+        '-pix_fmt', 'yuv420p'
+      ]
+    }
+
     if (hasVideo) args.push('-map', '0:v:0')
     if (hasAudio) {
       const idx = Math.min(Math.max(audioIndex, 0), info.audioTracks.length - 1)
       args.push('-map', `0:a:${idx}`)
     }
     args.push('-sn', '-dn', '-map_metadata', '-1')
+    // Everything before the encoder choice; the launcher assembles
+    // head + encoder + filters + tail so a hardware failure can be retried
+    // with libx264 without rebuilding the request.
+    const headArgs = args.slice()
 
+    const videoFilters: string[] = []
     if (hasVideo) {
-      const copy = shouldCopyVideo(info, { deinterlace, forceTranscode })
-      const filters: string[] = []
-      if (deinterlace) filters.push('yadif=deint=interlaced')
-      if (!copy) {
-        filters.push(`scale=-2:'min(${maxHeight},ih)'`)
-        if (hw) filters.push('format=yuv420p')
+      if (deinterlace) videoFilters.push('yadif=deint=interlaced')
+      if (!videoCopy) {
+        videoFilters.push(`scale=-2:'min(${maxHeight},ih)'`)
+        if (hw) videoFilters.push('format=yuv420p')
       }
-      if (copy) {
-        args.push('-c:v', 'copy')
-      } else {
-        args.push(
-          '-c:v', 'libx264',
-          '-preset', 'veryfast',
-          '-crf', '21',
-          '-profile:v', 'high',
-          '-level', '4.1',
-          '-g', '48',
-          '-keyint_min', '48',
-          '-sc_threshold', '0',
-          '-pix_fmt', 'yuv420p'
-        )
-        if (filters.length) args.push('-vf', filters.join(','))
-      }
-    } else {
-      args.push('-vn')
     }
 
+    const tailArgs: string[] = []
+    if (!hasVideo) tailArgs.push('-vn')
     if (hasAudio) {
       const track = info.audioTracks[audioIndex]
       // One shared decision (playbackPolicy): AAC-LC copies straight into
@@ -263,22 +294,21 @@ export class StreamServer {
         ? shouldCopyAudio(track, { forceTranscode, keepMultichannel })
         : false
       if (copyAudio) {
-        args.push('-c:a', 'copy')
+        tailArgs.push('-c:a', 'copy')
       } else {
-        args.push('-c:a', 'aac', '-b:a', '192k')
+        tailArgs.push('-c:a', 'aac', '-b:a', '192k')
         if (!keepMultichannel) {
-          args.push('-ac', '2')
+          tailArgs.push('-ac', '2')
         } else if (track && track.channels > 6) {
           // "Keep up to 5.1": clamp anything wider than 5.1 instead of
           // trusting the native encoder with 7.1+.
-          args.push('-ac', '6')
+          tailArgs.push('-ac', '6')
         }
       }
     } else {
-      args.push('-an')
+      tailArgs.push('-an')
     }
-
-    args.push(
+    tailArgs.push(
       '-movflags', '+frag_keyframe+empty_moov+default_base_moof',
       '-avoid_negative_ts', 'make_zero',
       '-f', 'mp4',
@@ -291,28 +321,47 @@ export class StreamServer {
       'X-Accel-Buffering': 'no'
     })
 
-    const child = spawn(binaryPath('ffmpeg'), args, { windowsHide: true })
-    this.children.add(child)
-    let stderr = ''
-    child.stdout.pipe(res)
-    child.stderr.on('data', (d) => {
-      stderr += d.toString()
-      if (stderr.length > 8000) stderr = stderr.slice(-8000)
-    })
-    child.on('error', () => {
-      this.children.delete(child)
-      res.destroy()
-    })
-    child.on('close', (code) => {
-      this.children.delete(child)
-      if (code !== 0 && stderr.trim()) console.warn('ffmpeg stream ended:', stderr.trim().split('\n').slice(-3).join(' | '))
-      if (!res.writableEnded) res.end()
-    })
-    const abort = () => {
-      if (!child.killed) child.kill('SIGKILL')
+    let aborted = false
+    const launch = (useHardware: boolean, allowFallback: boolean): void => {
+      const encoder = hasVideo ? encoderArgs(useHardware) : []
+      const vf = !videoCopy && videoFilters.length ? ['-vf', videoFilters.join(',')] : []
+      const spawnArgs = [...headArgs, ...encoder, ...vf, ...tailArgs]
+      const child = spawn(binaryPath('ffmpeg'), spawnArgs, { windowsHide: true })
+      this.children.add(child)
+      let stderr = ''
+      let bytes = 0
+      child.stdout.on('data', (d) => {
+        bytes += d.length
+      })
+      child.stdout.pipe(res)
+      child.stderr.on('data', (d) => {
+        stderr += d.toString()
+        if (stderr.length > 8000) stderr = stderr.slice(-8000)
+      })
+      child.on('error', () => {
+        this.children.delete(child)
+        if (!res.writableEnded && !res.destroyed) res.destroy()
+      })
+      child.on('close', (code) => {
+        this.children.delete(child)
+        // Hardware encoder died at start (no bytes, non-zero exit, client
+        // still connected): retry once on the software encoder.
+        if (allowFallback && hardware && code !== 0 && bytes === 0 && !aborted) {
+          console.warn(`Hardware encoder ${hardware} failed at start; falling back to libx264`)
+          launch(false, false)
+          return
+        }
+        if (code !== 0 && stderr.trim()) console.warn('ffmpeg stream ended:', stderr.trim().split('\n').slice(-3).join(' | '))
+        if (!res.writableEnded) res.end()
+      })
+      const abort = () => {
+        aborted = true
+        if (!child.killed) child.kill('SIGKILL')
+      }
+      req.on('close', abort)
+      res.on('close', abort)
     }
-    req.on('close', abort)
-    res.on('close', abort)
+    launch(hardware !== null, hardware !== null)
   }
 
   registerExternalSubtitle(file: string): { token: string; name: string } {

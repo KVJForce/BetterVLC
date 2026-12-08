@@ -338,6 +338,7 @@ function registerIpc(): void {
     hwDecode?: boolean
     forceTranscode?: boolean
     keepMultichannel?: boolean
+    hwEncode?: boolean
   } = {}): PlaybackPlan => {
     const info = getSource(id)
     if (!info) throw new Error('Media is no longer available')
@@ -365,7 +366,8 @@ function registerIpc(): void {
         deinterlace: options.deinterlace,
         hwDecode: options.hwDecode,
         forceTranscode: options.forceTranscode,
-        keepMultichannel: options.keepMultichannel
+        keepMultichannel: options.keepMultichannel,
+        hwEncode: options.hwEncode
       }, mediaToken)}`,
       mime,
       duration: info.duration,
