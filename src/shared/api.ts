@@ -60,6 +60,8 @@ export interface BetterVlcApi {  baseUrl: string
     openDropped(paths: string[]): Promise<{ items: MediaInfo[]; folders: string[] }>
     plan(id: string, options?: PlayerPlanOptions): Promise<PlaybackPlan>
     subtitleUrl(id: string, trackIndex: number): Promise<string | null>
+    /** Start WebVTT extraction in the background; false when not applicable. */
+    prewarmSubtitle(id: string, trackIndex: number): Promise<boolean>
     addSubtitle(file: string): Promise<ExternalSubtitle>
     saveSnapshot(dataUrl: string, suggested: string): Promise<string | null>
     sourceId(source: string): Promise<string>

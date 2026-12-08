@@ -226,7 +226,13 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     }
     if (settings.subtitle.auto && item.subtitleTracks.length) {
       const preferred = pickSubtitle(item.subtitleTracks, settings.subtitle.language)
-      if (preferred) window.setTimeout(() => void get().setSubtitle(preferred.index), 60)
+      if (preferred) {
+        // Start the WebVTT extraction in the background now: it overlaps
+        // stream startup instead of blocking the first cue on a full-file
+        // demux (measured ~5 s on a 1.1 GB MKV).
+        void window.api.media.prewarmSubtitle(item.id, preferred.index)
+        window.setTimeout(() => void get().setSubtitle(preferred.index), 60)
+      }
     }
   },
 

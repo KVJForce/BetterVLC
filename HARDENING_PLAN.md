@@ -420,14 +420,17 @@ auto-update was added after the hardening pass rather than as another H item.
 
 **Notes:** burn-in re-encodes the video (unavoidable — it is a filter), so selecting a bitmap track costs CPU/GPU while active; live streams have no embedded subtitles so `sb` is a no-op there; VobSub (dvd_subtitle) shares the same sub2video path but was not e2e-tested (no sample on disk).
 
-### Deferred — tasks 6 & 7 (not started, parked 2026-12-08 at user request)
+### Task 6 — faster subtitle extraction — 2026-12-08
 
-Tasks 6 and 7 of the seven-task hardening pass are deliberately unstarted. Resume notes:
+**Changed:** measured first: cold extraction with the server's exact ffmpeg args scales linearly with file size (demux-bound) — 28.5 MB / 2 h MKV with 3 000 cues ≈ 0.17–0.19 s, 1.09 GB ≈ 5.0 s — so a tens-of-GB rip would stall the first cue for minutes. Subtitle packets are interleaved over the whole timeline, so a full VTT cannot be built without scanning the file; the levers are caching, hiding and correctness. (1) `ensureSubtitleVtt` writes to a `.part` temp and renames on success — previously a failed run left a truncated `.vtt` on disk that the *next* request served as a cache hit. (2) New `media:prewarmSubtitle` IPC + `StreamServer.prewarmSubtitle` (fire-and-forget, reuses the de-duplicated job); `playItem` warms the auto-picked track at open so extraction overlaps stream startup instead of starting at the +60 ms auto-select fetch. (3) `serveSubtitle` refactored onto the shared helper; prewarm skips external/bitmap/stream tracks.
 
-**Task 6 — faster subtitle extraction.**
-- Current behaviour: `streamServer.serveSubtitle` runs a one-off ffmpeg conversion (`-map 0:s:<idx>` → WebVTT) on first request per track, caches it in `cacheDir('subs')` under `${info.id}-${track.index}-${info.mtime}-${info.size}.vtt`, and de-duplicates concurrent requests via `subtitleJobs`.
-- Resume points: the conversion decodes the whole subtitle stream even when playback starts mid-file; candidates are extracting from the seek/resume point only, converting likely-used tracks during probe, or a cheaper output path. Measure time-to-first-cue on a large MKV before picking one.
-- Bitmap tracks bypass this path entirely (415, or burn-in — see Task 5).
+**Verified:** `tests/subtitleCache.test.ts` (failed run leaves no servable/partial cache; atomic rename; cache hit spawns no job; prewarm + on-demand share one ffmpeg; prewarm skips bitmap/external) and `tests/subtitleE2E.test.ts` (real ffmpeg over real HTTP: WebVTT content, cache written, second request from cache). `npm test` (167), `npm run typecheck`, `npm run build` pass.
+
+**Notes:** first extraction of a huge uncached file still takes seconds-to-minutes — hidden behind stream startup for auto-picked tracks and cached per file version thereafter; manual mid-playback selection still waits (inherent to the demux). No progress UI for an in-flight extraction.
+
+### Deferred — task 7 (parked 2026-12-08, resume notes)
+
+Task 6 was completed on 2026-12-08 (entry above). Task 7 resume notes:
 
 **Task 7 — repo hygiene & cross-platform build.**
 - `graphify-out/` is committed into the repo: add it to `.gitignore` and `git rm -r --cached graphify-out`.

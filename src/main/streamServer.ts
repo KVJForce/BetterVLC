@@ -16,7 +16,7 @@ import {
   mimeForFile
 } from '../shared/protocol'
 import { parseRangeHeader } from '../shared/httpRange'
-import type { MediaInfo } from '../shared/types'
+import type { MediaInfo, SubtitleTrackInfo } from '../shared/types'
 
 interface SubtitleEntry {
   path: string
@@ -428,40 +428,74 @@ export class StreamServer {
       return
     }
 
+    try {
+      const cacheFile = await this.ensureSubtitleVtt(info, track)
+      this.serveFile({ headers: {} } as http.IncomingMessage, res, cacheFile, 'text/vtt; charset=utf-8')
+    } catch {
+      res.writeHead(500, { 'Content-Type': 'text/plain' })
+      res.end('Could not extract subtitles')
+    }
+  }
+
+  /**
+   * WebVTT cache for an embedded text track. Extraction is demux-bound and
+   * scales with the whole file (measured: ~0.2 s for a 28 MB MKV, ~5 s for
+   * 1.1 GB), so it runs once per track per file version and is kept across
+   * sessions. Concurrent callers share one ffmpeg job.
+   */
+  private ensureSubtitleVtt(info: MediaInfo, track: SubtitleTrackInfo): Promise<string> {
     const cacheKey = `${info.id}-${track.index}-${info.mtime}-${info.size}.vtt`
     const cacheFile = path.join(cacheDir('subs'), cacheKey)
-    if (!fs.existsSync(cacheFile)) {
-      const jobKey = cacheFile
-      let job = this.subtitleJobs.get(jobKey)
-      if (!job) {
-        job = new Promise<string>((resolve, reject) => {
-          const args = [
-            '-hide_banner', '-loglevel', 'error', '-y',
-            '-i', info.path,
-            '-map', `0:s:${track.index}`,
-            '-f', 'webvtt',
-            cacheFile
-          ]
-          const child = spawn(binaryPath('ffmpeg'), args, { windowsHide: true })
-          let err = ''
-          child.stderr.on('data', (d) => (err += d.toString()))
-          child.on('error', reject)
-          child.on('close', (code) => {
-            if (code === 0 && fs.existsSync(cacheFile)) resolve(cacheFile)
-            else reject(new Error(err.trim() || 'Could not extract subtitles'))
-          })
-        }).finally(() => this.subtitleJobs.delete(jobKey))
-        this.subtitleJobs.set(jobKey, job)
-      }
-      try {
-        await job
-      } catch {
-        res.writeHead(500, { 'Content-Type': 'text/plain' })
-        res.end('Could not extract subtitles')
-        return
-      }
+    if (fs.existsSync(cacheFile)) return Promise.resolve(cacheFile)
+    let job = this.subtitleJobs.get(cacheFile)
+    if (!job) {
+      // Write to a temporary name and rename into place: a failed run must
+      // never leave a truncated .vtt behind for the next request to serve.
+      const tmpFile = `${cacheFile}.${process.pid}.${Date.now()}.part`
+      job = new Promise<string>((resolve, reject) => {
+        const args = [
+          '-hide_banner', '-loglevel', 'error', '-y',
+          '-i', info.path,
+          '-map', `0:s:${track.index}`,
+          '-f', 'webvtt',
+          tmpFile
+        ]
+        const child = spawn(binaryPath('ffmpeg'), args, { windowsHide: true })
+        let err = ''
+        child.stderr.on('data', (d) => (err += d.toString()))
+        const discard = (): void => {
+          fs.rmSync(tmpFile, { force: true })
+        }
+        child.on('error', (error) => {
+          discard()
+          reject(error)
+        })
+        child.on('close', (code) => {
+          if (code === 0 && fs.existsSync(tmpFile)) {
+            try {
+              fs.renameSync(tmpFile, cacheFile)
+              resolve(cacheFile)
+            } catch {
+              discard()
+              reject(new Error(err.trim() || 'Could not extract subtitles'))
+            }
+            return
+          }
+          discard()
+          reject(new Error(err.trim() || 'Could not extract subtitles'))
+        })
+      }).finally(() => this.subtitleJobs.delete(cacheFile))
+      this.subtitleJobs.set(cacheFile, job)
     }
-    this.serveFile({ headers: {} } as http.IncomingMessage, res, cacheFile, 'text/vtt; charset=utf-8')
+    return job
+  }
+
+  /** Fire-and-forget extraction warm-up; failures are silent by design. */
+  prewarmSubtitle(info: MediaInfo, trackIndex: number): void {
+    const track = info.subtitleTracks.find((t) => t.index === trackIndex)
+    if (!track || track.external || info.isStream) return
+    if (BITMAP_SUBTITLE_CODECS.has(track.codec)) return
+    void this.ensureSubtitleVtt(info, track).catch(() => {})
   }
 
   private async serveSubtitleFile(res: http.ServerResponse, file: string): Promise<void> {

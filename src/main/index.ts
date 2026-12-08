@@ -394,6 +394,13 @@ function registerIpc(): void {
     return `${baseUrl}${Routes.subtitle(id, trackIndex, mediaToken)}`
   })
 
+  ipcMain.handle('media:prewarmSubtitle', (_e, id: string, trackIndex: number) => {
+    const info = getSource(id)
+    if (!info) return false
+    server.prewarmSubtitle(info, trackIndex)
+    return true
+  })
+
   ipcMain.handle('media:addSubtitle', (_e, file: string) => {
     const result = server.registerExternalSubtitle(file)
     return result
