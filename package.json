@@ -12,7 +12,7 @@
     "build": "electron-vite build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
-    "dist": "electron-vite build && electron-builder --win",
+    "dist": "electron-vite build && electron-builder",
     "postinstall": "electron-builder install-app-deps"
   },
   "dependencies": {
@@ -38,64 +38,5 @@
     "vite": "^8.3.5",
     "vitest": "^5.1.2",
     "zustand": "^5.0.8"
-  },
-  "build": {
-    "appId": "com.bettervlc.app",
-    "productName": "BetterVLC",
-    "copyright": "Copyright © 2026 BetterVLC",
-    "directories": {
-      "output": "release",
-      "buildResources": "resources"
-    },
-    "files": [
-      "out/**/*",
-      "package.json"
-    ],
-    "publish": {
-      "provider": "github",
-      "owner": "KVJForce",
-      "repo": "BetterVLC",
-      "releaseType": "release"
-    },
-    "extraResources": [
-      {
-        "from": "node_modules/ffmpeg-static/ffmpeg.exe",
-        "to": "bin/ffmpeg.exe"
-      },
-      {
-        "from": "node_modules/ffprobe-static/bin/win32/x64/ffprobe.exe",
-        "to": "bin/ffprobe.exe"
-      },
-      {
-        "from": "resources/icon.png",
-        "to": "icon.png"
-      }
-    ],
-    "win": {
-      "icon": "resources/icon.ico",
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        },
-        {
-          "target": "portable",
-          "arch": [
-            "x64"
-          ]
-        }
-      ]
-    },
-    "nsis": {
-      "oneClick": false,
-      "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
-      "artifactName": "${productName}-${version}-Setup.${ext}"
-    },
-    "portable": {
-      "artifactName": "${productName}-${version}-Portable.${ext}"
-    }
   }
 }

@@ -428,15 +428,13 @@ auto-update was added after the hardening pass rather than as another H item.
 
 **Notes:** first extraction of a huge uncached file still takes seconds-to-minutes — hidden behind stream startup for auto-picked tracks and cached per file version thereafter; manual mid-playback selection still waits (inherent to the demux). No progress UI for an in-flight extraction.
 
-### Deferred — task 7 (parked 2026-12-08, resume notes)
+### Task 7 — repo hygiene & cross-platform build — 2026-12-08
 
-Task 6 was completed on 2026-12-08 (entry above). Task 7 resume notes:
+**Changed:** (1) Hygiene: `graphify-out/` was committed into the repo — added to `.gitignore` and removed from the index (`git rm -r --cached`); the vendored AI-agent skill packs (`.agents/`, `.github/agents/`, `.github/hooks/`, `.github/skills/` — machine-managed: `VERSION`, `engine-checksums.txt`, ~2.5 MB of bundled JS/JSON) are ignored too; committing them would bloat every clone and churn on every skill-manager update. To share them from the repo instead, drop those four ignore lines. (2) Cross-platform binaries: `binaryPath` was Windows-only (`ffmpeg.exe`, `ffprobe-static/bin/win32/x64/`); replaced with pure `resolveBinaryPath`/`ffprobeStaticDir` in `src/main/config.ts` covering dev and packaged layouts for win32/linux/darwin and **throwing** for combinations upstream does not ship (win32/arm64, linux/arm64, darwin/ia32) instead of embedding a foreign-arch binary. (3) Packaging: the build config moved from `package.json#build` to `electron-builder.cjs` (evaluated on the build host) so `extraResources` copies the host platform's ffmpeg/ffprobe into `resources/bin/`; mac (dmg+zip, x64/arm64) and linux (AppImage, deb) targets added; the `dist` script no longer forces `--win`. (4) CI: `release.yml` split into a `release` job (typecheck, tests, tag, release creation — once) and a `build` matrix (windows/ubuntu/macos) publishing each platform's artifacts into that same release.
 
-**Task 7 — repo hygiene & cross-platform build.**
-- `graphify-out/` is committed into the repo: add it to `.gitignore` and `git rm -r --cached graphify-out`.
-- Untracked `.agents/`, `.github/agents/`, `.github/hooks/`, `.github/skills/`: decide commit-vs-ignore (currently neither).
-- `src/main/config.ts` `binaryPath()` hardcodes Windows: `ffmpeg.exe` and `ffprobe-static/bin/win32/x64/ffprobe.exe`. Resolve per platform (both *-static packages expose platform-specific layouts) so Linux/macOS builds can locate the binaries.
-- `.github/workflows/release.yml` builds Windows only; add Linux/macOS targets (build matrix) once binary resolution is platform-aware.
+**Verified:** `tests/binaryPath.test.ts` (layout table incl. the missing combinations, packaged layouts, fail-loud case); `npm test` (172), `npm run typecheck`, `npm run build` pass; `electron-builder.cjs` loads and resolves the win32/x64 resources on this host.
+
+**Notes:** Linux/mac packaging and the two new CI legs have not been executed here (Windows-only machine) — the first push to `main` is the real test; macOS artifacts are unsigned (Gatekeeper will warn); `electron-builder.cjs` duplicates the ffprobe layout table from `config.ts` (cross-referenced in a comment).
 
 ## Provenance
 

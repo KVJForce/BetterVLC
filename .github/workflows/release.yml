@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   release:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -44,16 +44,40 @@ jobs:
 
       # GitHub rejects a published (non-draft) release whose tag does not
       # exist, so the tag must be pushed before electron-builder publishes.
-      # The release itself is created here, before the build: electron-builder
-      # runs one publisher per target (NSIS, portable) and both would race to
-      # create the release, which GitHub allows — producing duplicate releases
-      # for the same tag. With the release already present, every publisher
-      # finds it and uploads into the same one.
+      # The release itself is created here, before the builds: electron-builder
+      # runs one publisher per target and all of them would race to create the
+      # release, which GitHub allows — producing duplicate releases for the
+      # same tag. With the release already present, every publisher finds it
+      # and uploads into the same one.
       - name: Create GitHub release
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release create "v1.0.${GITHUB_RUN_NUMBER}" --title "1.0.${GITHUB_RUN_NUMBER}" --notes "Built from \`${GITHUB_SHA}\`"
+
+  # One job per platform: electron-builder.cjs resolves the bundled ffmpeg /
+  # ffprobe resources for the build host, and each runner publishes its own
+  # artifacts into the release created above. macOS artifacts are unsigned
+  # (Gatekeeper will warn); signing needs secrets this repo does not have.
+  build:
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
 
       - name: Build and publish release
         shell: bash

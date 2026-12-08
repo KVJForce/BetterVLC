@@ -10,3 +10,10 @@ vlc-src/
 .DS_Store
 Thumbs.db
 .obsidian/
+graphify-out/
+# Machine-managed vendored AI-agent skill packs (updated by their own tooling;
+# see HARDENING_PLAN.md task 7 for the rationale).
+.agents/
+.github/agents/
+.github/hooks/
+.github/skills/
