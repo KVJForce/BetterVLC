@@ -388,6 +388,14 @@ auto-update was added after the hardening pass rather than as another H item.
 
 **Note:** the CSP in `src/renderer/index.html` already allows `http://127.0.0.1:*` for `img-src`/`media-src`/`connect-src`; query params do not affect CSP matching, so no CSP change was needed.
 
+### Task 2 — audio copy-vs-transcode — 2026-12-08
+
+**Changed:** `playbackPolicy.ts` gains `shouldCopyAudio(track, { forceTranscode, keepMultichannel })` next to `shouldCopyVideo` (H09-style single decision): copies only AAC-LC (`profile === 'LC'`, case-insensitive; a missing profile is treated as not-LC and transcodes), and never copies a multichannel track when the layout setting says stereo. `AudioTrackInfo` gained `profile`, captured by `probe.ts`. The stream server's audio branch now emits `-c:a copy` for eligible tracks instead of unconditionally `aac 192k -ac 2`; the transcode path keeps AAC-LC 192k and adds `-ac 2` (stereo) or clamps wider-than-5.1 sources to `-ac 6` when keeping the layout. A new `keepMultichannelAudio` setting (default off = stereo downmix, current behaviour) flows settings store → `PlaybackOptions` → `media:plan` → `StreamOptions.keepMultichannel` (query param `ml`). The declared MSE codec string stays `mp4a.40.2` in both modes because only AAC-LC is ever copied and the native encoder always emits AAC-LC.
+
+**Verified:** `npm run typecheck` and `npm run build` pass. A temporary end-to-end test (not committed; Task 3 formalises) generated real MKVs with the bundled ffmpeg and asserted: ffprobe reports `profile: LC` on a real MKV; a 64k 5.1 AAC track served with `ml=1` produces a 6-channel output whose bitrate stays under 120k (proves `-c:a copy`, a transcode would report ~192k); the same track without `ml=1` downmixes to 2 channels; AC-3 always transcodes to AAC. Manual checks still pending: A/V sync after seeking in copy mode, and 5.1 staying 5.1 on a real speaker setup.
+
+**Known nuance:** a few MKV containers hide SBR/PS signalling so ffprobe reports plain "LC" for what is really HE-AAC; copying such a track relies on the stream's own in-band config for correct decoding. The alternative (transcode everything) is exactly what this task removes, so the LC-only rule was kept.
+
 ## Provenance
 
 | Trace | Memory file |

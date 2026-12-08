@@ -198,6 +198,7 @@ function buildInfo(
     return {
       index,
       codec: s.codec_name ?? 'unknown',
+      profile: s.profile,
       channels: s.channels ?? 2,
       channelLayout: s.channel_layout,
       language: pickTag(tags, 'language', 'lang'),

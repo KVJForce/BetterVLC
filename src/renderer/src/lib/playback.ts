@@ -17,6 +17,7 @@ interface PlaybackOptions {
   maxHeight: number
   deinterlace: boolean
   hwDecode: boolean
+  keepMultichannel: boolean
 }
 
 interface MseSession {
@@ -51,7 +52,12 @@ export class PlaybackController {
   onError: ((message: string) => void) | null = null
   onSubtitleError: ((message: string) => void) | null = null
 
-  private options: PlaybackOptions = { maxHeight: 1080, deinterlace: false, hwDecode: true }
+  private options: PlaybackOptions = {
+    maxHeight: 1080,
+    deinterlace: false,
+    hwDecode: true,
+    keepMultichannel: false
+  }
   private baseTime = 0
   private duration = 0
   private playingIntent = false
@@ -158,7 +164,8 @@ export class PlaybackController {
         maxHeight: this.options.maxHeight,
         deinterlace: this.options.deinterlace,
         hwDecode: this.options.hwDecode,
-        forceTranscode
+        forceTranscode,
+        keepMultichannel: this.options.keepMultichannel
       })
     } catch (error) {
       this.fail(error instanceof Error ? error.message : 'Could not prepare playback')

@@ -4,7 +4,7 @@ import path from 'node:path'
 import fs from 'node:fs'
 import crypto from 'node:crypto'
 import { binaryPath, cacheDir } from './config'
-import { shouldCopyVideo } from './playbackPolicy'
+import { shouldCopyAudio, shouldCopyVideo } from './playbackPolicy'
 import { getSource } from './registry'
 import {
   BITMAP_SUBTITLE_CODECS,
@@ -199,7 +199,7 @@ export class StreamServer {
     params: URLSearchParams
   ): void {
     const duration = info.duration || 0
-    const { start, audio, maxHeight, deinterlace, hwDecode: hw, forceTranscode } =
+    const { start, audio, maxHeight, deinterlace, hwDecode: hw, forceTranscode, keepMultichannel } =
       decodeStreamOptions(params, duration)
     const audioIndex = Math.min(Math.max(audio, 0), Math.max(info.audioTracks.length - 1, 0))
 
@@ -261,7 +261,25 @@ export class StreamServer {
     }
 
     if (hasAudio) {
-      args.push('-c:a', 'aac', '-b:a', '192k', '-ac', '2')
+      const track = info.audioTracks[audioIndex]
+      // One shared decision (playbackPolicy): AAC-LC copies straight into
+      // the fMP4 — matching the mp4a.40.2 codec the renderer declares —
+      // anything else transcodes to AAC-LC 192k.
+      const copyAudio = track
+        ? shouldCopyAudio(track, { forceTranscode, keepMultichannel })
+        : false
+      if (copyAudio) {
+        args.push('-c:a', 'copy')
+      } else {
+        args.push('-c:a', 'aac', '-b:a', '192k')
+        if (!keepMultichannel) {
+          args.push('-ac', '2')
+        } else if (track && track.channels > 6) {
+          // "Keep up to 5.1": clamp anything wider than 5.1 instead of
+          // trusting the native encoder with 7.1+.
+          args.push('-ac', '6')
+        }
+      }
     } else {
       args.push('-an')
     }

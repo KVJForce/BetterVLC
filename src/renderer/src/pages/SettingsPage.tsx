@@ -168,6 +168,15 @@ export function SettingsPage(): React.JSX.Element {
                 <SettingRow label="Hardware acceleration" description="Let the GPU help with decoding.">
                   <Toggle checked={settings.hwDecode} onChange={(value) => settings.update({ hwDecode: value })} />
                 </SettingRow>
+                <SettingRow
+                  label="Keep multichannel audio"
+                  description="Preserve 5.1 and wider surround layouts. When off, audio is mixed down to stereo — AAC-LC stereo tracks still copy without re-encoding."
+                >
+                  <Toggle
+                    checked={settings.keepMultichannelAudio}
+                    onChange={(value) => settings.update({ keepMultichannelAudio: value })}
+                  />
+                </SettingRow>
                 <SettingRow label="Deinterlace" description="Smooth out interlaced footage from older discs and broadcasts.">
                   <Toggle
                     checked={settings.deinterlace}

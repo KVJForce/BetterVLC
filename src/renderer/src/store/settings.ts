@@ -35,6 +35,8 @@ export interface SettingsState {
   maxHeight: number
   deinterlace: boolean
   hwDecode: boolean
+  /** Keep surround layouts (up to 5.1+) instead of downmixing to stereo. */
+  keepMultichannelAudio: boolean
   miniPlayer: boolean
   visualizer: boolean
   subtitle: SubtitleSettings
@@ -91,6 +93,7 @@ const baseSettings = {
   maxHeight: 1080,
   deinterlace: false,
   hwDecode: true,
+  keepMultichannelAudio: false,
   miniPlayer: true,
   visualizer: true,
   subtitle: defaultSubtitle,

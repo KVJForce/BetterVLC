@@ -14,6 +14,8 @@ export interface PlayerPlanOptions {
   deinterlace?: boolean
   hwDecode?: boolean
   forceTranscode?: boolean
+  /** Keep the source audio layout (up to 5.1+) instead of downmixing to stereo. */
+  keepMultichannel?: boolean
 }
 
 export interface BetterVlcApi {
