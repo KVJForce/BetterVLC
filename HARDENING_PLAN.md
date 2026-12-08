@@ -334,7 +334,9 @@ The dev server needs inline scripts and an HMR WebSocket, so the source meta tag
 | Play 10 s → Next | Previous item's position saved |
 | Delete a file outside the app while open | Card disappears after the watcher debounce |
 | Touch an old file → rescan | "Recent" order unchanged |
-| Select a bitmap/unavailable subtitle | Selection rolls back to Off with a toast |
+| Select a bitmap subtitle, burn-in on (default) | Track renders into the video via the stream server; playback restarts once |
+| Select a bitmap subtitle, burn-in off | Selection rolls back to Off with a toast |
+| Select an unavailable subtitle | Selection rolls back to Off with a toast |
 | Missing port argument | Thumbnails and playback still work |
 | Force `server.start()` failure | Error dialog, clean exit |
 | Quit during a large scan | No writes after `will-quit` |
@@ -409,6 +411,14 @@ auto-update was added after the hardening pass rather than as another H item.
 **Verified:** the exact argument set the server builds (`-c:v h264_nvenc -preset p4 -rc vbr -cq 23 -profile:v high -level 4.1 -g 48 … -f mp4`) was run directly against the bundled ffmpeg: exit 0 at 320×240 and 1920×1080. On this machine (NVIDIA GPU): detection returns `h264_nvenc`, and a real end-to-end transcode of an mpeg4 AVI through the stream server produced a valid h264 fMP4 (temporary test, removed — CI has no GPU). Committed tests: `tests/hwEncode.test.ts` (encoder-list parsing incl. the ffmpeg legend line, per-encoder argument tables, detection ordering/memoisation with mocked spawn — QSV and AMF both fail on this machine, so the "first *working* encoder" logic is covered) and `tests/streamFallback.test.ts` (hardware encoder dies at start → server relaunches with libx264, no hardware-only args). `npm test` (159), `npm run typecheck`, `npm run build` all pass.
 
 **Notes:** QSV/AMF detection paths are unit-covered but were not e2e-verified on real Intel/AMD hardware. A hardware encoder that fails *mid-stream* (after bytes flowed) is not retried — only start failures are, per the task.
+
+### Task 5 — bitmap subtitle burn-in — 2026-12-08
+
+**Changed:** the original assumption (stock FFmpeg cannot rasterize PGS/VobSub, so burn-in is impossible) was tested and is **false**: FFmpeg 6.1 auto-inserts the `sub2video` filter when a bitmap subtitle stream enters a video filter graph, so `[0:v][0:s:N]overlay` burns PGS/VobSub with the bundled binary. The earlier "it works" smoke test was a false positive (a 640×360 video with 1920×1080 PGS: overlay does not scale, so the graphics fell outside the frame); a 1080p run showed the subtitles on pixels. Implementation: new `sb` stream param (`StreamOptions.burnSubtitle`, -1 = off); `streamMedia` burns only embedded tracks whose codec is in `BITMAP_SUBTITLE_CODECS`, forces a re-encode in that mode, and builds a `-filter_complex` graph that overlays **before** the scale filter (subtitle coordinates are source-space) and keeps yadif/hw-format steps; `media:plan` no longer returns the native route when a burn is requested. Renderer: `burnBitmapSubtitles` setting (default on) + `PlaybackController.setBurnSubtitle()` (restarts the stream like an audio switch); `setSubtitle` burns embedded bitmap tracks when the setting is on and keeps the H04 roll-back-to-Off toast when it is off; the track menu marks burnable tracks "· Burned in".
+
+**Verified:** unit — `tests/streamBurn.test.ts` (graph contains `[0:s:0]overlay` before `scale=`, `-map [vout]`, no `-c:v copy`, libx264; text tracks and no-sb requests keep the plain copy pipeline) plus protocol `sb` round-trip. End-to-end with the real bundled ffmpeg and a real PGS sample (`bgum1.sup` muxed into an MKV): in the subtitle band the server-burned stream and a plain transcode of the same file differ by 19.8 dB PSNR at a cue time but sit at 63 dB in a gap between cues, and the top band is bit-identical (inf) at the cue time; extracted frames visually show the burned lyrics. `npm test` (163), `npm run typecheck`, `npm run build` pass.
+
+**Notes:** burn-in re-encodes the video (unavoidable — it is a filter), so selecting a bitmap track costs CPU/GPU while active; live streams have no embedded subtitles so `sb` is a no-op there; VobSub (dvd_subtitle) shares the same sub2video path but was not e2e-tested (no sample on disk).
 
 ## Provenance
 

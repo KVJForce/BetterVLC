@@ -90,6 +90,8 @@ export interface StreamOptions {
   keepMultichannel: boolean
   /** Allow hardware H.264 encoding for transcodes (Auto); false = Off. */
   hwEncode: boolean
+  /** Per-type subtitle stream index to burn into the video, or -1 for none. */
+  burnSubtitle: number
 }
 
 export type StreamOptionInput = Partial<StreamOptions>
@@ -111,6 +113,10 @@ export function encodeStreamOptions(id: string, options: StreamOptionInput = {})
   if (options.forceTranscode) params.set('tc', '1')
   if (options.keepMultichannel) params.set('ml', '1')
   params.set('he', options.hwEncode === false ? '0' : '1')
+  const burn = options.burnSubtitle
+  if (burn !== undefined && Number.isFinite(burn) && burn >= 0) {
+    params.set('sb', String(Math.floor(burn)))
+  }
   return params.toString()
 }
 
@@ -128,7 +134,11 @@ export function decodeStreamOptions(params: URLSearchParams, duration = 0): Stre
     hwDecode: params.get('hw') !== '0',
     forceTranscode: params.get('tc') === '1',
     keepMultichannel: params.get('ml') === '1',
-    hwEncode: params.get('he') !== '0'
+    hwEncode: params.get('he') !== '0',
+    burnSubtitle: (() => {
+      const raw = Number(params.get('sb') ?? -1)
+      return Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) : -1
+    })()
   }
 }
 

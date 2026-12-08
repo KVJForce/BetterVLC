@@ -324,11 +324,31 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     if (!item) return
     if (index < 0) {
       set({ subtitleIndex: -1, cue: null })
+      if (playback.getBurnSubtitle() !== null) playback.setBurnSubtitle(null)
       await playback.loadSubtitle(null)
       return
     }
     const track = get().subtitleTracks.find((entry) => entry.index === index)
     if (!track) return
+    // Embedded bitmap tracks (PGS, VobSub…) cannot be converted to text, so
+    // with burn-in enabled the server renders them into the video instead.
+    if (
+      item.kind === 'video' &&
+      !track.external &&
+      BITMAP_SUBTITLE_CODECS.has(track.codec) &&
+      useSettings.getState().burnBitmapSubtitles
+    ) {
+      set({ subtitleIndex: index, cue: null })
+      playback.clearSubtitle()
+      playback.setBurnSubtitle(track.index)
+      useUi.getState().toast({
+        title: 'Subtitles burned in',
+        description: 'Bitmap subtitles are rendered into the video — playback restarts.',
+        duration: 4000
+      })
+      return
+    }
+    if (playback.getBurnSubtitle() !== null) playback.setBurnSubtitle(null)
     set({ subtitleIndex: index, cue: null })
     let url: string | null = null
     if (track.external && track.token) {

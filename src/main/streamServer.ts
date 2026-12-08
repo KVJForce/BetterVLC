@@ -202,7 +202,8 @@ export class StreamServer {
       hwDecode: hw,
       forceTranscode,
       keepMultichannel,
-      hwEncode: hwEncodeSetting
+      hwEncode: hwEncodeSetting,
+      burnSubtitle: burnRequest
     } = decodeStreamOptions(params, duration)
     const audioIndex = Math.min(Math.max(audio, 0), Math.max(info.audioTracks.length - 1, 0))
 
@@ -228,7 +229,17 @@ export class StreamServer {
 
     const hasVideo = info.kind === 'video'
     const hasAudio = info.audioTracks.length > 0
-    const videoCopy = hasVideo && shouldCopyVideo(info, { deinterlace, forceTranscode })
+    // Burn-in only applies to embedded bitmap subtitle streams; text tracks
+    // keep using the VTT route and external tracks their own route.
+    const burnTrack =
+      hasVideo && burnRequest >= 0
+        ? info.subtitleTracks.find(
+            (t) => t.index === burnRequest && !t.external && BITMAP_SUBTITLE_CODECS.has(t.codec)
+          )
+        : undefined
+    const burn = burnTrack !== undefined
+    // Burning is a filter, so the video can never be copied in that mode.
+    const videoCopy = hasVideo && !burn && shouldCopyVideo(info, { deinterlace, forceTranscode })
 
     // Hardware encoding (Auto): detection lists the encoders the bundled
     // ffmpeg ships and verifies one with a short test encode. Memoised.
@@ -263,25 +274,33 @@ export class StreamServer {
       ]
     }
 
-    if (hasVideo) args.push('-map', '0:v:0')
-    if (hasAudio) {
-      const idx = Math.min(Math.max(audioIndex, 0), info.audioTracks.length - 1)
-      args.push('-map', `0:a:${idx}`)
-    }
-    args.push('-sn', '-dn', '-map_metadata', '-1')
-    // Everything before the encoder choice; the launcher assembles
-    // head + encoder + filters + tail so a hardware failure can be retried
-    // with libx264 without rebuilding the request.
+    const audioMapArgs = hasAudio
+      ? ['-map', `0:a:${Math.min(Math.max(audioIndex, 0), info.audioTracks.length - 1)}`]
+      : []
+    // Input only; the launcher assembles map + encoder + filters + tail so a
+    // hardware failure can be retried with libx264 without rebuilding the
+    // request.
     const headArgs = args.slice()
 
     const videoFilters: string[] = []
-    if (hasVideo) {
+    if (hasVideo && !burn) {
       if (deinterlace) videoFilters.push('yadif=deint=interlaced')
       if (!videoCopy) {
         videoFilters.push(`scale=-2:'min(${maxHeight},ih)'`)
         if (hw) videoFilters.push('format=yuv420p')
       }
     }
+    // Subtitle graphics are positioned in source coordinates and the
+    // overlay does not scale, so burn-in runs at the source resolution and
+    // any scaling happens afterwards.
+    const burnGraph =
+      burn && burnTrack
+        ? [
+            deinterlace ? '[0:v]yadif=deint=interlaced[v0]' : '[0:v]null[v0]',
+            `[v0][0:s:${burnTrack.index}]overlay[v1]`,
+            `[v1]scale=-2:'min(${maxHeight},ih)'${hw ? ',format=yuv420p' : ''}[vout]`
+          ].join(';')
+        : null
 
     const tailArgs: string[] = []
     if (!hasVideo) tailArgs.push('-vn')
@@ -324,8 +343,22 @@ export class StreamServer {
     let aborted = false
     const launch = (useHardware: boolean, allowFallback: boolean): void => {
       const encoder = hasVideo ? encoderArgs(useHardware) : []
-      const vf = !videoCopy && videoFilters.length ? ['-vf', videoFilters.join(',')] : []
-      const spawnArgs = [...headArgs, ...encoder, ...vf, ...tailArgs]
+      const videoPart: string[] = !hasVideo
+        ? []
+        : burnGraph
+          ? ['-filter_complex', burnGraph, '-map', '[vout]']
+          : [
+              '-map', '0:v:0',
+              ...(!videoCopy && videoFilters.length ? ['-vf', videoFilters.join(',')] : [])
+            ]
+      const spawnArgs = [
+        ...headArgs,
+        ...videoPart,
+        ...audioMapArgs,
+        '-sn', '-dn', '-map_metadata', '-1',
+        ...encoder,
+        ...tailArgs
+      ]
       const child = spawn(binaryPath('ffmpeg'), spawnArgs, { windowsHide: true })
       this.children.add(child)
       let stderr = ''

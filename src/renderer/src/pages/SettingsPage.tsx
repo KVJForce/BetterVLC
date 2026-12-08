@@ -178,6 +178,15 @@ export function SettingsPage(): React.JSX.Element {
                   />
                 </SettingRow>
                 <SettingRow
+                  label="Burn in bitmap subtitles"
+                  description="Render PGS/VobSub tracks into the video (the server re-encodes while they are on). When off, bitmap tracks stay unavailable."
+                >
+                  <Toggle
+                    checked={settings.burnBitmapSubtitles}
+                    onChange={(value) => settings.update({ burnBitmapSubtitles: value })}
+                  />
+                </SettingRow>
+                <SettingRow
                   label="Hardware encoding"
                   description="Use the GPU (NVENC, Quick Sync or AMF) for transcodes when a verified encoder is available. Off always uses libx264."
                 >

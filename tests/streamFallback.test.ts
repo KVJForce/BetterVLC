@@ -23,7 +23,7 @@ vi.mock('../src/main/hwEncode', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/main/hwEncode')>()
   return {
     ...actual,
-    detectHardwareEncoder: () => Promise.resolve<actual.HardwareEncoder | null>('h264_nvenc')
+    detectHardwareEncoder: () => Promise.resolve('h264_nvenc')
   }
 })
 

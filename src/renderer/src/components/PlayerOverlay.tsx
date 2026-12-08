@@ -31,6 +31,7 @@ import {
   X
 } from 'lucide-react'
 import type { MediaInfo } from '../../../shared/types'
+import { BITMAP_SUBTITLE_CODECS } from '../../../shared/protocol'
 import { usePlayer } from '../store/player'
 import { useSettings } from '../store/settings'
 import { useUi } from '../store/ui'
@@ -638,6 +639,11 @@ function PanelContent({
                   {track.codec.toUpperCase()}
                   {track.forced ? ' · Forced' : ''}
                   {track.external ? ' · External' : ''}
+                  {!track.external &&
+                  BITMAP_SUBTITLE_CODECS.has(track.codec) &&
+                  settings.burnBitmapSubtitles
+                    ? ' · Burned in'
+                    : ''}
                 </span>
               </div>
               {subtitleIndex === track.index ? <Check size={17} /> : null}

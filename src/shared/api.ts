@@ -18,6 +18,8 @@ export interface PlayerPlanOptions {
   keepMultichannel?: boolean
   /** Allow hardware H.264 encoding for transcodes; false forces libx264. */
   hwEncode?: boolean
+  /** Per-type subtitle track index to burn into the video (bitmap tracks). */
+  burnSubtitle?: number
 }
 
 export interface BetterVlcApi {  baseUrl: string

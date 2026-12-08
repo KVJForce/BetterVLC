@@ -209,7 +209,8 @@ describe('decodeStreamOptions', () => {
         hwDecode: false,
         forceTranscode: true,
         keepMultichannel: true,
-        hwEncode: false
+        hwEncode: false,
+        burnSubtitle: 2
       },
       1000
     )
@@ -221,8 +222,18 @@ describe('decodeStreamOptions', () => {
       hwDecode: false,
       forceTranscode: true,
       keepMultichannel: true,
-      hwEncode: false
+      hwEncode: false,
+      burnSubtitle: 2
     })
+  })
+
+  it('defaults burnSubtitle to -1 and omits the sb param when unset', () => {
+    expect(decodeStreamOptions(new URLSearchParams('id=x')).burnSubtitle).toBe(-1)
+    const query = encodeStreamOptions('id', {})
+    expect(new URLSearchParams(query).get('sb')).toBeNull()
+    expect(encodeAndDecode({}).burnSubtitle).toBe(-1)
+    expect(encodeAndDecode({ burnSubtitle: -1 }).burnSubtitle).toBe(-1)
+    expect(encodeAndDecode({ burnSubtitle: 0 }).burnSubtitle).toBe(0)
   })
 
   it('defaults hwEncode to auto (true) when the param is absent', () => {

@@ -38,6 +38,8 @@ export interface SettingsState {
   hwDecode: boolean
   /** Keep surround layouts (up to 5.1+) instead of downmixing to stereo. */
   keepMultichannelAudio: boolean
+  /** Render embedded bitmap subtitles (PGS/VobSub) into the video. */
+  burnBitmapSubtitles: boolean
   /** Hardware H.264 encoding for transcodes: auto-detect, or off. */
   hwEncode: HardwareEncodeMode
   miniPlayer: boolean
@@ -97,6 +99,7 @@ const baseSettings = {
   deinterlace: false,
   hwDecode: true,
   keepMultichannelAudio: false,
+  burnBitmapSubtitles: true,
   hwEncode: 'auto' as HardwareEncodeMode,
   miniPlayer: true,
   visualizer: true,

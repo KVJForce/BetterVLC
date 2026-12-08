@@ -339,11 +339,19 @@ function registerIpc(): void {
     forceTranscode?: boolean
     keepMultichannel?: boolean
     hwEncode?: boolean
+    burnSubtitle?: number
   } = {}): PlaybackPlan => {
     const info = getSource(id)
     if (!info) throw new Error('Media is no longer available')
     const start = Math.max(Number(options.start ?? 0) || 0, 0)
-    if (info.nativePlayable) {
+    // Burning a bitmap subtitle in is a filter operation: the video cannot
+    // stream natively while one is requested.
+    const wantsBurn =
+      info.kind === 'video' &&
+      options.burnSubtitle !== undefined &&
+      Number.isFinite(options.burnSubtitle) &&
+      options.burnSubtitle >= 0
+    if (info.nativePlayable && !wantsBurn) {
       return {
         mode: 'native',
         url: `${baseUrl}${Routes.media(info.id, mediaToken)}`,
@@ -367,7 +375,8 @@ function registerIpc(): void {
         hwDecode: options.hwDecode,
         forceTranscode: options.forceTranscode,
         keepMultichannel: options.keepMultichannel,
-        hwEncode: options.hwEncode
+        hwEncode: options.hwEncode,
+        burnSubtitle: options.burnSubtitle
       }, mediaToken)}`,
       mime,
       duration: info.duration,
