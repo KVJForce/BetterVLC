@@ -9,7 +9,9 @@ import { useUi } from '../store/ui'
 import { playMedia } from '../lib/actions'
 
 export function thumbSrc(item: MediaInfo): string | undefined {
-  return item.thumb ? `${window.api.baseUrl}${Routes.thumb(item.thumb)}` : undefined
+  return item.thumb
+    ? `${window.api.baseUrl}${Routes.thumb(item.thumb, window.api.mediaToken)}`
+    : undefined
 }
 
 export function toneFor(id: string): number {

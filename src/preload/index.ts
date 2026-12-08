@@ -5,6 +5,10 @@ import type { ScanProgress } from '../shared/types'
 const portArg = process.argv.find((arg) => arg.startsWith('--bettervlc-port='))
 const port = portArg ? portArg.split('=')[1] : ''
 const baseUrl = port ? `http://127.0.0.1:${port}` : (ipcRenderer.sendSync('app:baseUrlSync') as string)
+const tokenArg = process.argv.find((arg) => arg.startsWith('--bettervlc-token='))
+const mediaToken = tokenArg
+  ? tokenArg.split('=')[1]
+  : (ipcRenderer.sendSync('app:mediaTokenSync') as string)
 
 function subscribe<T>(channel: string, cb: (value: T) => void): () => void {
   const listener = (_event: Electron.IpcRendererEvent, value: T) => cb(value)
@@ -14,6 +18,7 @@ function subscribe<T>(channel: string, cb: (value: T) => void): () => void {
 
 const api: BetterVlcApi = {
   baseUrl,
+  mediaToken,
   platform: process.platform,
   app: {
     info: () => ipcRenderer.invoke('app:info'),

@@ -378,6 +378,16 @@ auto-update was added after the hardening pass rather than as another H item.
   be replaced manually with the first CI release. Releases are unsigned, so
   SmartScreen may warn. Portable builds deliberately do not self-update.
 
+## Follow-up hardening log
+
+### Task 1 (P0) — loopback stream server hardening — 2026-12-08
+
+**Changed:** `streamServer.ts` now generates a random 16-byte-per-session token (`crypto.randomBytes(16).toString('hex')`) and requires it as the `k` query param on every route (`/media`, `/thumb`, `/stream`, `/subtitle`, `/subtitle-ext`); missing or wrong tokens get a constant-time-compared 403. The `Host` header must equal `127.0.0.1:<port>` (DNS-rebinding guard). `Access-Control-Allow-Origin: *` was replaced with an explicit allowlist: the Vite dev origin from `ELECTRON_RENDERER_URL`, or `null` (the `Origin` a `file://` renderer sends) in packaged builds; foreign origins get no CORS header. The token crosses to the renderer through the same typed channel as the port (H03 pattern: `--bettervlc-token=` argv arg with an `app:mediaTokenSync` sendSync fallback), exposed as `window.api.mediaToken`. `Routes.*` builders in `shared/protocol.ts` take an optional token; `main/index.ts` embeds it in every plan/subtitle URL, and `MediaCard.tsx` / `store/player.ts` pass it for thumbnails and external subtitles. A sweep confirmed no other renderer URL constructions target the server (no `<track>` elements; all `<img>` thumbs flow through `thumbSrc()`).
+
+**Verified:** `npm run typecheck` and `npm run build` pass. A temporary Vitest smoke test (not committed; the permanent suite is Task 3) with Electron stubbed confirmed: 32-hex token; 403 for missing/wrong tokens on all five route families; valid token reaches routing (404 for unknown ids); `Host: evil.example:<port>` rejected with 403 even with a valid token; dev origin and `null` echoed, foreign origin gets no ACAO; a registered external VTT serves 200 with token and 403 without. Manual `npm run dev` and packaged playback checks are still pending on a real desktop session.
+
+**Note:** the CSP in `src/renderer/index.html` already allows `http://127.0.0.1:*` for `img-src`/`media-src`/`connect-src`; query params do not affect CSP matching, so no CSP change was needed.
+
 ## Provenance
 
 | Trace | Memory file |

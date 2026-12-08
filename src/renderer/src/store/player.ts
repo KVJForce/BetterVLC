@@ -324,7 +324,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     set({ subtitleIndex: index, cue: null })
     let url: string | null = null
     if (track.external && track.token) {
-      url = `${window.api.baseUrl}${Routes.externalSubtitle(track.token)}`
+      url = `${window.api.baseUrl}${Routes.externalSubtitle(track.token, window.api.mediaToken)}`
     } else {
       url = await window.api.media.subtitleUrl(item.id, track.index)
     }

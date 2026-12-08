@@ -9,6 +9,7 @@ import { getSource } from './registry'
 import {
   BITMAP_SUBTITLE_CODECS,
   RoutePatterns,
+  STREAM_TOKEN_PARAM,
   decodeStreamOptions,
   extensionOf,
   mimeForFile
@@ -20,15 +21,33 @@ interface SubtitleEntry {
   embedded?: { id: string; index: number }
 }
 
+/** Origins allowed to read stream bytes via CORS. */
+export interface StreamServerOptions {
+  /**
+   * Page origins the renderer may run from. In development the renderer is
+   * served by Vite (e.g. `http://localhost:5173`); packaged builds load from
+   * `file://`, whose fetches carry the opaque origin `Origin: null`. The
+   * session token is the primary defence; CORS is secondary.
+   */
+  allowedOrigins: string[]
+}
+
 export class StreamServer {
   private server: http.Server | null = null
   private port = 0
+  private token = ''
+  private allowedOrigins: string[] = []
   private children = new Set<ChildProcessWithoutNullStreams>()
   private externalSubtitles = new Map<string, SubtitleEntry>()
   private subtitleJobs = new Map<string, Promise<string>>()
 
-  async start(): Promise<number> {
+  async start(options: StreamServerOptions): Promise<number> {
     if (this.server) return this.port
+    // Per-session secret: a random page on the user's machine cannot guess
+    // it, so it cannot read library bytes even though the server binds to
+    // loopback. Regenerated on every launch.
+    this.token = crypto.randomBytes(16).toString('hex')
+    this.allowedOrigins = options.allowedOrigins
     this.server = http.createServer((req, res) => {
       this.handle(req, res).catch((error) => {
         console.error('Stream request failed', error)
@@ -49,12 +68,44 @@ export class StreamServer {
     return `http://127.0.0.1:${this.port}`
   }
 
+  get mediaToken(): string {
+    return this.token
+  }
+
   private async handle(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
     const url = new URL(req.url ?? '/', this.baseUrl)
-    res.setHeader('Access-Control-Allow-Origin', '*')
+
+    // DNS-rebinding protection: only answers for the exact loopback Host.
+    if (req.headers.host !== `127.0.0.1:${this.port}`) {
+      res.writeHead(403, { 'Content-Type': 'text/plain' })
+      res.end('Forbidden')
+      return
+    }
+
+    // Session token: required on every route, in the query string because
+    // <video>/<track> elements cannot set headers. Constant-time compare so
+    // probing the token does not leak through response timing.
+    const presented = url.searchParams.get(STREAM_TOKEN_PARAM) ?? ''
+    const expected = Buffer.from(this.token)
+    const given = Buffer.from(presented)
+    const tokenOk =
+      given.length === expected.length && crypto.timingSafeEqual(given, expected)
+    if (!tokenOk) {
+      res.writeHead(403, { 'Content-Type': 'text/plain' })
+      res.end('Forbidden')
+      return
+    }
+
+    // CORS: echo the real renderer origin instead of `*`. Dev serves from
+    // the Vite origin; packaged builds are `file://` and send `Origin: null`.
+    const origin = req.headers.origin
+    if (typeof origin === 'string' && this.allowedOrigins.includes(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin)
+      res.setHeader('Vary', 'Origin')
+      res.setHeader('Access-Control-Allow-Headers', '*')
+      res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS')
+    }
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin')
-    res.setHeader('Access-Control-Allow-Headers', '*')
-    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS')
     if (req.method === 'OPTIONS') {
       res.writeHead(204)
       res.end()

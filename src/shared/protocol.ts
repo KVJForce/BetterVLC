@@ -124,14 +124,32 @@ export function decodeStreamOptions(params: URLSearchParams, duration = 0): Stre
   }
 }
 
+/**
+ * Query param carrying the per-session stream-server token. The renderer's
+ * <video> and <track> elements cannot set headers, so the token rides in the
+ * URL. The server rejects requests whose token is missing or wrong with 403;
+ * CORS is only a secondary defence.
+ */
+export const STREAM_TOKEN_PARAM = 'k'
+
+/** Append the session token to a route, preserving any existing query. */
+export function withStreamToken(route: string, token: string): string {
+  if (!token) return route
+  const separator = route.includes('?') ? '&' : '?'
+  return `${route}${separator}${STREAM_TOKEN_PARAM}=${encodeURIComponent(token)}`
+}
+
 export const Routes = {
-  media: (id: string): string => `/media/${encodeURIComponent(id)}`,
-  thumb: (name: string): string => `/thumb/${encodeURIComponent(name)}`,
-  stream: (id: string, options?: StreamOptionInput): string =>
-    `/stream?${encodeStreamOptions(id, options)}`,
-  subtitle: (id: string, trackIndex: number): string =>
-    `/subtitle/${encodeURIComponent(id)}/${trackIndex}`,
-  externalSubtitle: (token: string): string => `/subtitle-ext/${encodeURIComponent(token)}`
+  media: (id: string, token = ''): string =>
+    withStreamToken(`/media/${encodeURIComponent(id)}`, token),
+  thumb: (name: string, token = ''): string =>
+    withStreamToken(`/thumb/${encodeURIComponent(name)}`, token),
+  stream: (id: string, options?: StreamOptionInput, token = ''): string =>
+    withStreamToken(`/stream?${encodeStreamOptions(id, options)}`, token),
+  subtitle: (id: string, trackIndex: number, token = ''): string =>
+    withStreamToken(`/subtitle/${encodeURIComponent(id)}/${trackIndex}`, token),
+  externalSubtitle: (subtitleToken: string, token = ''): string =>
+    withStreamToken(`/subtitle-ext/${encodeURIComponent(subtitleToken)}`, token)
 }
 
 /** Server-side matchers for the routes above. */

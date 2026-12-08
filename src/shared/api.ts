@@ -18,6 +18,12 @@ export interface PlayerPlanOptions {
 
 export interface BetterVlcApi {
   baseUrl: string
+  /**
+   * Per-session token the stream server requires on every media route.
+   * Handed over the same way as the port: argv argument with a synchronous
+   * IPC fallback (see H03 in HARDENING_PLAN.md).
+   */
+  mediaToken: string
   platform: string
   app: {
     info(): Promise<AppInfo>
