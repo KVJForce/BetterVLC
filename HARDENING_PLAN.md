@@ -396,6 +396,12 @@ auto-update was added after the hardening pass rather than as another H item.
 
 **Known nuance:** a few MKV containers hide SBR/PS signalling so ffprobe reports plain "LC" for what is really HE-AAC; copying such a track relies on the stream's own in-band config for correct decoding. The alternative (transcode everything) is exactly what this task removes, so the LC-only rule was kept.
 
+### Task 3 — unit tests — 2026-12-08
+
+**Changed:** Vitest added as a devDependency with `npm test` (`vitest run`) and a `vitest.config.ts` that only includes `tests/**/*.test.ts` in a plain Node environment — no Electron, no DOM. The `Range` parsing inside `serveFile` was extracted into a pure `src/shared/httpRange.ts` (`parseRangeHeader`) so suffix ranges, open-ended ranges, end clamping and unsatisfiable→416 cases are testable without a server; `streamServer.serveFile` now consumes it with identical behaviour (lenient fallback to whole-file for unparseable headers, first range only for multi-range). `tests/` was added to `tsconfig.node.json` so the suite is typechecked, and `.github/workflows/release.yml` runs `npm test` between Typecheck and the release-tag step. Six test files, 150 tests: `protocol` (grammar, clamps, Routes/RoutePatterns, token param, tables), `httpRange`, `resume` (H10 boundaries), `playbackPolicy` (`shouldCopyVideo` incl. interlace, `shouldCopyAudio` incl. 10-bit-style profile rejections), `probe` (`avcCodecString`, `cleanTitle`, `sourceId`; Electron mocked), `subtitles` (`parseVtt`, `cueAt` incl. the H21 long-cue-behind-12-later-cues regression and the WeakMap prefix-max cache).
+
+**Verified:** `npm test` → 150 passed; `npm run typecheck` and `npm run build` pass. Tests were written by two subagents against the real sources and reviewed; several spec-vs-code discrepancies were resolved in favour of the code and documented in test comments (e.g. `resumePoint` at 60 s of a 100 s item is mid-timeline, not finished; `cleanTitle` pads bare dashes; `&nbsp;` decodes to U+0020).
+
 ## Provenance
 
 | Trace | Memory file |

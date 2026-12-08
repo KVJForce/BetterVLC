@@ -10,6 +10,7 @@
     "dev": "electron-vite dev",
     "start": "electron-vite preview",
     "build": "electron-vite build",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "dist": "electron-vite build && electron-builder --win",
     "postinstall": "electron-builder install-app-deps"
@@ -35,6 +36,7 @@
     "react-dom": "^19.2.0",
     "typescript": "^5.9.3",
     "vite": "^8.3.5",
+    "vitest": "^5.1.2",
     "zustand": "^5.0.8"
   },
   "build": {

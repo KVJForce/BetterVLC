@@ -14,6 +14,7 @@ import {
   extensionOf,
   mimeForFile
 } from '../shared/protocol'
+import { parseRangeHeader } from '../shared/httpRange'
 import type { MediaInfo } from '../shared/types'
 
 interface SubtitleEntry {
@@ -164,23 +165,16 @@ export class StreamServer {
       return notFound(res)
     }
     const size = stat.size
-    const range = req.headers.range
+    const range = parseRangeHeader(req.headers.range, size)
     res.setHeader('Accept-Ranges', 'bytes')
     res.setHeader('Content-Type', type)
-    if (range) {
-      const match = /bytes=(\d*)-(\d*)/.exec(range)
-      let start = match?.[1] ? Number(match[1]) : 0
-      let end = match?.[2] ? Number(match[2]) : size - 1
-      if (!match?.[1] && match?.[2]) {
-        start = Math.max(size - Number(match[2]), 0)
-        end = size - 1
-      }
-      if (start >= size || end < start) {
-        res.writeHead(416, { 'Content-Range': `bytes */${size}` })
-        res.end()
-        return
-      }
-      end = Math.min(end, size - 1)
+    if (range.mode === 'unsatisfiable') {
+      res.writeHead(416, { 'Content-Range': `bytes */${size}` })
+      res.end()
+      return
+    }
+    if (range.mode === 'bytes') {
+      const { start, end } = range
       res.writeHead(206, {
         'Content-Range': `bytes ${start}-${end}/${size}`,
         'Content-Length': end - start + 1
