@@ -420,6 +420,21 @@ auto-update was added after the hardening pass rather than as another H item.
 
 **Notes:** burn-in re-encodes the video (unavoidable — it is a filter), so selecting a bitmap track costs CPU/GPU while active; live streams have no embedded subtitles so `sb` is a no-op there; VobSub (dvd_subtitle) shares the same sub2video path but was not e2e-tested (no sample on disk).
 
+### Deferred — tasks 6 & 7 (not started, parked 2026-12-08 at user request)
+
+Tasks 6 and 7 of the seven-task hardening pass are deliberately unstarted. Resume notes:
+
+**Task 6 — faster subtitle extraction.**
+- Current behaviour: `streamServer.serveSubtitle` runs a one-off ffmpeg conversion (`-map 0:s:<idx>` → WebVTT) on first request per track, caches it in `cacheDir('subs')` under `${info.id}-${track.index}-${info.mtime}-${info.size}.vtt`, and de-duplicates concurrent requests via `subtitleJobs`.
+- Resume points: the conversion decodes the whole subtitle stream even when playback starts mid-file; candidates are extracting from the seek/resume point only, converting likely-used tracks during probe, or a cheaper output path. Measure time-to-first-cue on a large MKV before picking one.
+- Bitmap tracks bypass this path entirely (415, or burn-in — see Task 5).
+
+**Task 7 — repo hygiene & cross-platform build.**
+- `graphify-out/` is committed into the repo: add it to `.gitignore` and `git rm -r --cached graphify-out`.
+- Untracked `.agents/`, `.github/agents/`, `.github/hooks/`, `.github/skills/`: decide commit-vs-ignore (currently neither).
+- `src/main/config.ts` `binaryPath()` hardcodes Windows: `ffmpeg.exe` and `ffprobe-static/bin/win32/x64/ffprobe.exe`. Resolve per platform (both *-static packages expose platform-specific layouts) so Linux/macOS builds can locate the binaries.
+- `.github/workflows/release.yml` builds Windows only; add Linux/macOS targets (build matrix) once binary resolution is platform-aware.
+
 ## Provenance
 
 | Trace | Memory file |
