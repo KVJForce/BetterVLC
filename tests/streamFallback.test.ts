@@ -90,13 +90,16 @@ beforeAll(async () => {
     const isHardware = args.includes('h264_nvenc')
     queueMicrotask(() => {
       if (isHardware) {
-        // Fail at start: no bytes, non-zero exit.
-        child.emit('close', 1)
+        // Fail at start: no bytes, non-zero exit. A real child closes its
+        // stdout before it reports the exit code.
+        child.stdout.end()
+        setImmediate(() => child.emit('close', 1))
         return
       }
       // Software retry succeeds and emits a little data.
       child.stdout.write(Buffer.from('fmp4-bytes'))
-      child.emit('close', 0)
+      child.stdout.end()
+      setImmediate(() => child.emit('close', 0))
     })
     return child
   }) as never)
@@ -144,5 +147,20 @@ describe('streamMedia hardware fallback', () => {
     expect(spawnCalls[1]).toContain('libx264')
     // The retry must not carry hardware-only arguments.
     expect(spawnCalls[1]).not.toContain('-cq')
+  })
+})
+
+describe('streamMedia HDR and GPU decoding', () => {
+  it('tone-maps HDR and asks for GPU decoding, shedding the GPU first', async () => {
+    spawnCalls.length = 0
+    const info = { ...fakeVideoInfo(path.join(tmp, 'hdr.mkv')), hdr: true }
+    rememberSource(info)
+    await getStream(info.id)
+    const [first, second] = spawnCalls
+    expect(first[first.indexOf('-hwaccel') + 1]).toBe('auto')
+    expect(first.indexOf('-hwaccel')).toBeLessThan(first.indexOf('-i'))
+    expect(first[first.indexOf('-vf') + 1]).toContain('tonemap=')
+    expect(second).not.toContain('-hwaccel')
+    expect(second[second.indexOf('-vf') + 1]).toContain('tonemap=')
   })
 })

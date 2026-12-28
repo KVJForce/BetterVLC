@@ -165,7 +165,7 @@ export function SettingsPage(): React.JSX.Element {
                     onChange={(value) => settings.update({ maxHeight: Number(value) })}
                   />
                 </SettingRow>
-                <SettingRow label="Hardware acceleration" description="Let the GPU help with decoding.">
+                <SettingRow label="Hardware acceleration" description="Use the GPU to decode video that has to be converted.">
                   <Toggle checked={settings.hwDecode} onChange={(value) => settings.update({ hwDecode: value })} />
                 </SettingRow>
                 <SettingRow

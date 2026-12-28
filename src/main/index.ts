@@ -8,7 +8,9 @@ import { getSource, rememberSource } from './registry'
 import { binaryPath, isMediaFile } from './config'
 import { readPlaylist } from './playlists'
 import { startUpdates } from './updater'
-import { Routes, mimeForFile } from '../shared/protocol'
+import { shouldCopyVideo, transcodeLevel, transcodeMime } from './playbackPolicy'
+import { loadWindowState, saveWindowState } from './windowState'
+import { Routes, clampMaxHeight, mimeForFile } from '../shared/protocol'
 import type { AppInfo, MediaInfo, PlaybackPlan } from '../shared/types'
 
 let mainWindow: BrowserWindow | null = null
@@ -85,9 +87,9 @@ async function bootstrap(): Promise<void> {
 
 function createWindow(): void {
   rendererReady = false
+  const state = loadWindowState()
   mainWindow = new BrowserWindow({
-    width: 1420,
-    height: 900,
+    ...state.bounds,
     minWidth: 1040,
     minHeight: 680,
     show: false,
@@ -114,7 +116,12 @@ function createWindow(): void {
   })
 
   mainWindow.once('ready-to-show', () => {
+    if (state.maximized) mainWindow?.maximize()
     mainWindow?.show()
+  })
+
+  mainWindow.on('close', () => {
+    if (mainWindow) saveWindowState(mainWindow)
   })
 
   mainWindow.on('enter-full-screen', () => mainWindow?.webContents.send('window:fullscreen', true))
@@ -360,11 +367,18 @@ function registerIpc(): void {
         baseTime: 0
       }
     }
-    const mime = options.forceTranscode
-      ? info.kind === 'video'
-        ? `video/mp4; codecs="avc1.640029${info.audioTracks.length ? ',mp4a.40.2' : ''}"`
-        : 'audio/mp4; codecs="mp4a.40.2"'
-      : info.mseMime
+    // Declare what the server will actually emit: the source codec for a
+    // copy, otherwise H.264 at the level the output resolution needs.
+    const videoCopy = !wantsBurn && shouldCopyVideo(info, options)
+    const mime =
+      info.kind !== 'video'
+        ? 'audio/mp4; codecs="mp4a.40.2"'
+        : videoCopy
+          ? info.mseMime
+          : transcodeMime(
+              transcodeLevel(info, clampMaxHeight(options.maxHeight)),
+              info.audioTracks.length > 0
+            )
     return {
       mode: 'mse',
       url: `${baseUrl}${Routes.stream(info.id, {

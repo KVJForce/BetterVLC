@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { shouldCopyAudio, shouldCopyVideo } from '../src/main/playbackPolicy'
+import { shouldCopyAudio, shouldCopyVideo, transcodeLevel, transcodeMime } from '../src/main/playbackPolicy'
 
 describe('shouldCopyVideo', () => {
   it('copies when videoCopy is true and there is no HDR', () => {
@@ -80,5 +80,28 @@ describe('shouldCopyAudio', () => {
     expect(
       shouldCopyAudio(aacLc2, { forceTranscode: true, keepMultichannel: true })
     ).toBe(false)
+  })
+})
+
+describe('transcodeLevel', () => {
+  const level = (width: number, height: number, fps: number, max = 2160) =>
+    transcodeLevel({ width, height, fps }, max)
+
+  it('picks the lowest level that fits, never below 4.1', () => {
+    expect(level(640, 360, 25)).toBe(41)
+    expect(level(1920, 1080, 30)).toBe(41)
+    expect(level(1920, 1080, 60)).toBe(42)
+    expect(level(2560, 1440, 30)).toBe(50)
+    expect(level(3840, 2160, 30)).toBe(51)
+    expect(level(3840, 2160, 60)).toBe(52)
+  })
+
+  it('follows the resolution cap rather than the source', () => {
+    expect(level(3840, 2160, 30, 1080)).toBe(41)
+  })
+
+  it('declares the matching codec string', () => {
+    expect(transcodeMime(41, false)).toBe('video/mp4; codecs="avc1.640029"')
+    expect(transcodeMime(51, true)).toBe('video/mp4; codecs="avc1.640033,mp4a.40.2"')
   })
 })

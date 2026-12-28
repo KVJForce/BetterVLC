@@ -4,7 +4,7 @@ import path from 'node:path'
 import fs from 'node:fs'
 import crypto from 'node:crypto'
 import { binaryPath, cacheDir } from './config'
-import { shouldCopyAudio, shouldCopyVideo } from './playbackPolicy'
+import { shouldCopyAudio, shouldCopyVideo, transcodeLevel } from './playbackPolicy'
 import { detectHardwareEncoder, hardwareEncoderArgs, type HardwareEncoder } from './hwEncode'
 import { getSource } from './registry'
 import {
@@ -17,6 +17,22 @@ import {
 } from '../shared/protocol'
 import { parseRangeHeader } from '../shared/httpRange'
 import type { MediaInfo, SubtitleTrackInfo } from '../shared/types'
+
+/** HDR (PQ / HLG, BT.2020) to SDR BT.709; without it the picture looks washed out. */
+const TONEMAP_FILTERS = [
+  'zscale=t=linear:npl=100',
+  'format=gbrpf32le',
+  'zscale=p=bt709',
+  'tonemap=tonemap=hable:desat=0',
+  'zscale=t=bt709:m=bt709:r=tv',
+  'format=yuv420p'
+].join(',')
+
+/** What one ffmpeg attempt is allowed to use; failures at start shed features. */
+interface Attempt {
+  hardware: boolean
+  tonemap: boolean
+}
 
 interface SubtitleEntry {
   path: string
@@ -248,6 +264,11 @@ export class StreamServer {
       hardware = await detectHardwareEncoder()
       if (hardware) console.log(`Hardware encoder available: ${hardware}`)
     }
+    const level = (transcodeLevel(info, maxHeight) / 10).toFixed(1)
+    // "Hardware acceleration": let ffmpeg decode on the GPU when it has to
+    // decode at all. Frames come back to system memory for the filters.
+    const hwDecode = hasVideo && !videoCopy && hw
+    const tonemap = hasVideo && !videoCopy && Boolean(info.hdr)
 
     const encoderArgs = (useHardware: boolean): string[] => {
       if (videoCopy) return ['-c:v', 'copy']
@@ -255,7 +276,7 @@ export class StreamServer {
         return [
           ...hardwareEncoderArgs(hardware),
           '-profile:v', 'high',
-          '-level', '4.1',
+          '-level', level,
           '-g', '48',
           '-keyint_min', '48',
           '-pix_fmt', 'yuv420p'
@@ -266,7 +287,7 @@ export class StreamServer {
         '-preset', 'veryfast',
         '-crf', '21',
         '-profile:v', 'high',
-        '-level', '4.1',
+        '-level', level,
         '-g', '48',
         '-keyint_min', '48',
         '-sc_threshold', '0',
@@ -282,25 +303,34 @@ export class StreamServer {
     // request.
     const headArgs = args.slice()
 
-    const videoFilters: string[] = []
-    if (hasVideo && !burn) {
-      if (deinterlace) videoFilters.push('yadif=deint=interlaced')
+    const videoFilters = (tonemapped: boolean): string[] => {
+      const filters: string[] = []
+      if (!hasVideo || burn) return filters
+      if (deinterlace) filters.push('yadif=deint=interlaced')
       if (!videoCopy) {
-        videoFilters.push(`scale=-2:'min(${maxHeight},ih)'`)
-        if (hw) videoFilters.push('format=yuv420p')
+        filters.push(`scale=-2:'min(${maxHeight},ih)'`)
+        // Tone-map after scaling so the float pipeline handles fewer pixels.
+        if (tonemapped) filters.push(TONEMAP_FILTERS)
+        else if (hw) filters.push('format=yuv420p')
       }
+      return filters
     }
     // Subtitle graphics are positioned in source coordinates and the
     // overlay does not scale, so burn-in runs at the source resolution and
-    // any scaling happens afterwards.
-    const burnGraph =
-      burn && burnTrack
-        ? [
-            deinterlace ? '[0:v]yadif=deint=interlaced[v0]' : '[0:v]null[v0]',
-            `[v0][0:s:${burnTrack.index}]overlay[v1]`,
-            `[v1]scale=-2:'min(${maxHeight},ih)'${hw ? ',format=yuv420p' : ''}[vout]`
-          ].join(';')
-        : null
+    // any scaling happens afterwards. HDR is tone-mapped before the overlay
+    // so the subtitles keep their own colours.
+    const burnGraph = (tonemapped: boolean): string | null => {
+      if (!burnTrack) return null
+      const prepare = [
+        deinterlace ? 'yadif=deint=interlaced' : null,
+        tonemapped ? TONEMAP_FILTERS : null
+      ].filter(Boolean)
+      return [
+        `[0:v]${prepare.join(',') || 'null'}[v0]`,
+        `[v0][0:s:${burnTrack.index}]overlay[v1]`,
+        `[v1]scale=-2:'min(${maxHeight},ih)'${hw ? ',format=yuv420p' : ''}[vout]`
+      ].join(';')
+    }
 
     const tailArgs: string[] = []
     if (!hasVideo) tailArgs.push('-vn')
@@ -340,19 +370,31 @@ export class StreamServer {
       'X-Accel-Buffering': 'no'
     })
 
+    // Most capable first. GPU decode/encode is dropped before tone-mapping,
+    // which only goes if the source's colour tags cannot be converted.
+    const attempts: Attempt[] = [{ hardware: hwDecode || hardware !== null, tonemap }]
+    if (attempts[0].hardware) attempts.push({ hardware: false, tonemap })
+    if (tonemap) attempts.push({ hardware: false, tonemap: false })
+
     let aborted = false
-    const launch = (useHardware: boolean, allowFallback: boolean): void => {
+    const launch = (attempt: number): void => {
+      const { hardware: useHardware, tonemap: tonemapped } = attempts[attempt]
       const encoder = hasVideo ? encoderArgs(useHardware) : []
+      const graph = burnGraph(tonemapped)
+      const filters = videoFilters(tonemapped)
       const videoPart: string[] = !hasVideo
         ? []
-        : burnGraph
-          ? ['-filter_complex', burnGraph, '-map', '[vout]']
+        : graph
+          ? ['-filter_complex', graph, '-map', '[vout]']
           : [
               '-map', '0:v:0',
-              ...(!videoCopy && videoFilters.length ? ['-vf', videoFilters.join(',')] : [])
+              ...(!videoCopy && filters.length ? ['-vf', filters.join(',')] : [])
             ]
       const spawnArgs = [
-        ...headArgs,
+        ...headArgs.slice(0, 3),
+        // Input option: must precede -i.
+        ...(useHardware && hwDecode ? ['-hwaccel', 'auto'] : []),
+        ...headArgs.slice(3),
         ...videoPart,
         ...audioMapArgs,
         '-sn', '-dn', '-map_metadata', '-1',
@@ -366,7 +408,9 @@ export class StreamServer {
       child.stdout.on('data', (d) => {
         bytes += d.length
       })
-      child.stdout.pipe(res)
+      // The close handler ends the response; ending it here would leave a
+      // retry with nothing to write to.
+      child.stdout.pipe(res, { end: false })
       child.stderr.on('data', (d) => {
         stderr += d.toString()
         if (stderr.length > 8000) stderr = stderr.slice(-8000)
@@ -377,11 +421,11 @@ export class StreamServer {
       })
       child.on('close', (code) => {
         this.children.delete(child)
-        // Hardware encoder died at start (no bytes, non-zero exit, client
-        // still connected): retry once on the software encoder.
-        if (allowFallback && hardware && code !== 0 && bytes === 0 && !aborted) {
-          console.warn(`Hardware encoder ${hardware} failed at start; falling back to libx264`)
-          launch(false, false)
+        // Died at start (no bytes, non-zero exit, client still connected):
+        // retry with the next, less demanding set of features.
+        if (attempt + 1 < attempts.length && code !== 0 && bytes === 0 && !aborted) {
+          console.warn('ffmpeg failed at start; retrying:', stderr.trim().split('\n').slice(-2).join(' | '))
+          launch(attempt + 1)
           return
         }
         if (code !== 0 && stderr.trim()) console.warn('ffmpeg stream ended:', stderr.trim().split('\n').slice(-3).join(' | '))
@@ -394,7 +438,7 @@ export class StreamServer {
       req.on('close', abort)
       res.on('close', abort)
     }
-    launch(hardware !== null, hardware !== null)
+    launch(0)
   }
 
   registerExternalSubtitle(file: string): { token: string; name: string } {
