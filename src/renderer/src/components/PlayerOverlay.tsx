@@ -40,6 +40,7 @@ import { formatTime, languageName, audioLabel, resolutionLabel } from '../lib/fo
 import { Scrubber } from './Scrubber'
 import { VolumeControl } from './VolumeControl'
 import { Visualizer } from './Visualizer'
+import { AmbientGlow } from './AmbientGlow'
 import { QueueDrawer } from './QueueDrawer'
 import { InfoDrawer } from './InfoDrawer'
 import { thumbSrc } from './MediaCard'
@@ -143,6 +144,7 @@ export function PlayerOverlay(): React.JSX.Element {
   const isAudio = item?.kind === 'audio'
   const mini = !playerOpen && !!item && settings.miniPlayer
   const hidden = !item
+  const ambient = settings.ambientMode && playerOpen && !!item && !isAudio
 
   const toggleFullscreen = async (): Promise<void> => {
     const value = !useUi.getState().fullscreen
@@ -205,9 +207,11 @@ export function PlayerOverlay(): React.JSX.Element {
           className={`player-stage ${controlsVisible ? 'controls-visible' : 'controls-hidden'}`}
           onClick={handleStageClick}
         >
+          {ambient ? <AmbientGlow key={item.id} video={videoRef} /> : null}
+
           <video
             ref={videoRef}
-            className={`player-video ${isAudio ? 'is-audio' : ''}`}
+            className={`player-video ${isAudio ? 'is-audio' : ''} ${ambient ? 'has-ambient' : ''}`}
             style={{
               filter: `brightness(${filters.brightness}) contrast(${filters.contrast}) saturate(${filters.saturation})`,
               transform: `scale(${zoom}) rotate(${rotation}deg)`
@@ -327,6 +331,7 @@ export function PlayerOverlay(): React.JSX.Element {
                   abLoop={abLoop}
                   onSeek={seek}
                   live={live}
+                  previewId={item && item.kind === 'video' && !item.isStream ? item.id : null}
                 />
                 <div className="controls-main">
                   <div className="controls-left">
@@ -846,6 +851,18 @@ function PanelContent({
             value={filters.saturation}
             onChange={(event) => setFilters({ saturation: Number(event.target.value) })}
           />
+        </div>
+        <div className="option-row">
+          <span>Ambient glow</span>
+          <button
+            className={`toggle small ${settings.ambientMode ? 'on' : ''}`}
+            role="switch"
+            aria-checked={settings.ambientMode}
+            aria-label="Ambient glow"
+            onClick={() => settings.update({ ambientMode: !settings.ambientMode })}
+          >
+            <span className="toggle-knob" />
+          </button>
         </div>
         <div className="filter-actions">
           <button className="button ghost small" onClick={resetFilters}>

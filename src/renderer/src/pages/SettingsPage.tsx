@@ -117,6 +117,12 @@ export function SettingsPage(): React.JSX.Element {
                   onChange={(value) => settings.update({ reduceMotion: value })}
                 />
               </SettingRow>
+              <SettingRow label="Ambient glow" description="Lets the video's colours spill into the bars around it">
+                <Toggle
+                  checked={settings.ambientMode}
+                  onChange={(value) => settings.update({ ambientMode: value })}
+                />
+              </SettingRow>
             </SettingsGroup>
           ) : null}
 

@@ -7,6 +7,8 @@ import { binaryPath, cacheDir } from './config'
 import { shouldCopyAudio, shouldCopyVideo, transcodeLevel } from './playbackPolicy'
 import { detectHardwareEncoder, hardwareEncoderArgs, type HardwareEncoder } from './hwEncode'
 import { getSource } from './registry'
+import { TONEMAP_FILTERS } from './ffmpeg'
+import { ensurePreview } from './previews'
 import {
   BITMAP_SUBTITLE_CODECS,
   RoutePatterns,
@@ -17,16 +19,6 @@ import {
 } from '../shared/protocol'
 import { parseRangeHeader } from '../shared/httpRange'
 import type { MediaInfo, SubtitleTrackInfo } from '../shared/types'
-
-/** HDR (PQ / HLG, BT.2020) to SDR BT.709; without it the picture looks washed out. */
-const TONEMAP_FILTERS = [
-  'zscale=t=linear:npl=100',
-  'format=gbrpf32le',
-  'zscale=p=bt709',
-  'tonemap=tonemap=hable:desat=0',
-  'zscale=t=bt709:m=bt709:r=tv',
-  'format=yuv420p'
-].join(',')
 
 /** What one ffmpeg attempt is allowed to use; failures at start shed features. */
 interface Attempt {
@@ -142,6 +134,15 @@ export class StreamServer {
       const name = path.basename(decodeURIComponent(thumb[1]))
       const file = path.join(cacheDir('thumbs'), name)
       if (!name.endsWith('.jpg') || !fs.existsSync(file)) return notFound(res)
+      return this.serveFile(req, res, file, 'image/jpeg')
+    }
+
+    const preview = RoutePatterns.preview.exec(url.pathname)
+    if (preview) {
+      const info = getSource(decodeURIComponent(preview[1]))
+      if (!info) return notFound(res)
+      const file = await ensurePreview(info, Number(url.searchParams.get('t')) || 0)
+      if (!file) return notFound(res)
       return this.serveFile(req, res, file, 'image/jpeg')
     }
 

@@ -164,6 +164,8 @@ export const Routes = {
     withStreamToken(`/thumb/${encodeURIComponent(name)}`, token),
   stream: (id: string, options?: StreamOptionInput, token = ''): string =>
     withStreamToken(`/stream?${encodeStreamOptions(id, options)}`, token),
+  preview: (id: string, time: number, token = ''): string =>
+    withStreamToken(`/preview/${encodeURIComponent(id)}?t=${time}`, token),
   subtitle: (id: string, trackIndex: number, token = ''): string =>
     withStreamToken(`/subtitle/${encodeURIComponent(id)}/${trackIndex}`, token),
   externalSubtitle: (subtitleToken: string, token = ''): string =>
@@ -174,6 +176,7 @@ export const Routes = {
 export const RoutePatterns = {
   media: /^\/media\/([^/]+)$/,
   thumb: /^\/thumb\/([^/]+)$/,
+  preview: /^\/preview\/([^/]+)$/,
   subtitle: /^\/subtitle\/([^/]+)\/(\d+)$/,
   externalSubtitle: /^\/subtitle-ext\/([^/]+)$/,
   stream: '/stream'
