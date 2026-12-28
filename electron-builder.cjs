@@ -35,7 +35,8 @@ module.exports = {
     provider: 'github',
     owner: 'KVJForce',
     repo: 'BetterVLC',
-    releaseType: 'release'
+    // CI publishes the draft once every platform has uploaded (release.yml).
+    releaseType: 'draft'
   },
   extraResources: [
     {
@@ -90,6 +91,8 @@ module.exports = {
   linux: {
     icon: 'resources/icon.png',
     category: 'Video',
+    // Required for the .deb; package.json's author has no address.
+    maintainer: 'BetterVLC <KVJForce@users.noreply.github.com>',
     target: [{ target: 'AppImage' }, { target: 'deb' }]
   }
 }

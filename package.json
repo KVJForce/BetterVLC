@@ -4,6 +4,7 @@
   "description": "A beautifully crafted media player for everything you throw at it.",
   "main": "./out/main/index.js",
   "author": "BetterVLC",
+  "homepage": "https://github.com/KVJForce/BetterVLC",
   "license": "MIT",
   "type": "module",
   "scripts": {

@@ -36,24 +36,20 @@ jobs:
       - name: Unit tests
         run: npm test
 
-      - name: Create and push release tag
-        shell: bash
-        run: |
-          git tag "v1.0.${GITHUB_RUN_NUMBER}"
-          git push origin "v1.0.${GITHUB_RUN_NUMBER}"
-
-      # GitHub rejects a published (non-draft) release whose tag does not
-      # exist, so the tag must be pushed before electron-builder publishes.
-      # The release itself is created here, before the builds: electron-builder
-      # runs one publisher per target and all of them would race to create the
-      # release, which GitHub allows — producing duplicate releases for the
-      # same tag. With the release already present, every publisher finds it
-      # and uploads into the same one.
-      - name: Create GitHub release
+      # The release starts as a draft, which users and installed apps cannot
+      # see; the publish job reveals it once every platform has uploaded.
+      # Creating it here, before the builds, also stops electron-builder's
+      # publishers from racing to create duplicates. GitHub creates the tag
+      # when the draft is published, so a failed run leaves no tag behind.
+      - name: Create draft release
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "v1.0.${GITHUB_RUN_NUMBER}" --title "1.0.${GITHUB_RUN_NUMBER}" --notes "Built from \`${GITHUB_SHA}\`"
+        run: |
+          tag="v1.0.${GITHUB_RUN_NUMBER}"
+          # A re-run of the whole workflow reuses the draft.
+          gh release view "$tag" >/dev/null 2>&1 ||
+            gh release create "$tag" --draft --target "$GITHUB_SHA" --title "1.0.${GITHUB_RUN_NUMBER}" --notes "Built from \`${GITHUB_SHA}\`"
 
   # One job per platform: electron-builder.cjs resolves the bundled ffmpeg /
   # ffprobe resources for the build host, and each runner publishes its own
@@ -84,3 +80,23 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run dist -- --publish always "-c.extraMetadata.version=1.0.${GITHUB_RUN_NUMBER}"
+
+  # Runs only if the release job and all three builds succeeded.
+  publish:
+    needs: [release, build]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      # electron-builder only warns when it skips an upload, so check that
+      # each platform's update feed arrived before anyone can see the release.
+      - name: Verify and publish the release
+        shell: bash
+        run: |
+          tag="v1.0.${GITHUB_RUN_NUMBER}"
+          assets="$(gh release view "$tag" --json assets --jq '.assets[].name')"
+          for feed in latest.yml latest-linux.yml latest-mac.yml; do
+            grep -qx "$feed" <<<"$assets" || { echo "::error::$feed is missing from $tag"; exit 1; }
+          done
+          gh release edit "$tag" --draft=false --latest
