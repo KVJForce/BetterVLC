@@ -64,7 +64,7 @@ export function QueueDrawer(): React.JSX.Element {
                     <ListMusic size={26} />
                   </div>
                   <h3>Nothing queued</h3>
-                  <p>Add a few titles and they will line up here.</p>
+                  <p>Files you play line up here</p>
                   <button className="button primary small" onClick={() => void openMediaFiles()}>
                     <Plus size={15} /> Open media
                   </button>

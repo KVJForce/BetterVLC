@@ -35,7 +35,7 @@ export function formatBitrate(bits: number): string {
 
 export function formatDate(timestamp: number): string {
   if (!timestamp) return ''
-  return new Date(timestamp).toLocaleDateString(undefined, {
+  return new Date(timestamp).toLocaleDateString('en', {
     month: 'short',
     day: 'numeric',
     year: new Date(timestamp).getFullYear() === new Date().getFullYear() ? undefined : 'numeric'
