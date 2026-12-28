@@ -245,7 +245,9 @@
   background: rgba(18, 18, 20, 0.76);
 }
 
-.drawer {
+.drawer,
+.palette,
+.modal {
   background: color-mix(in srgb, var(--drawer-bg) 78%, transparent);
 }
 
