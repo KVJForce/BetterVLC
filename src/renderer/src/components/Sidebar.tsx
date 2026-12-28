@@ -40,7 +40,6 @@ export function Sidebar(): React.JSX.Element {
   return (
     <aside className="sidebar">
       <nav className="nav">
-        <span className="nav-label">Browse</span>
         {NAV.map((entry) => {
           const Icon = entry.icon
           const active = view === entry.id
@@ -53,7 +52,7 @@ export function Sidebar(): React.JSX.Element {
                 if (entry.id !== 'library') setLibraryFolder(null)
               }}
             >
-              <Icon size={19} strokeWidth={1.9} />
+              <Icon size={16} />
               <span>{entry.label}</span>
               {entry.id === 'queue' && queue.length > 0 ? (
                 <span className="nav-badge">{queue.length}</span>
@@ -62,7 +61,7 @@ export function Sidebar(): React.JSX.Element {
           )
         })}
         <button className="nav-item" onClick={() => setUrlOpen(true)}>
-          <Radio size={19} strokeWidth={1.9} />
+          <Radio size={16} />
           <span>Open stream</span>
         </button>
       </nav>
@@ -146,14 +145,9 @@ export function Sidebar(): React.JSX.Element {
           </div>
         ) : null}
         <button className={`nav-item ${view === 'settings' ? 'active' : ''}`} onClick={() => setView('settings')}>
-          <Settings2 size={19} strokeWidth={1.9} />
+          <Settings2 size={16} />
           <span>Settings</span>
         </button>
-        <div className="sidebar-foot">
-          <span>BetterVLC 1.0</span>
-          <span className="dot" />
-          <span>FFmpeg</span>
-        </div>
       </div>
     </aside>
   )

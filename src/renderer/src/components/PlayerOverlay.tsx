@@ -253,12 +253,6 @@ export function PlayerOverlay(): React.JSX.Element {
                   <button className="round-button" onClick={() => void snapshot()} aria-label="Snapshot" data-tip="Snapshot">
                     <Camera size={18} />
                   </button>
-                  <button className="round-button" onClick={() => void requestPip()} aria-label="Picture in picture" data-tip="Picture in picture">
-                    <PictureInPicture2 size={18} />
-                  </button>
-                  <button className="round-button" onClick={() => void toggleFullscreen()} aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'} data-tip="Fullscreen (F)">
-                    {fullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
-                  </button>
                   {!fullscreen ? (
                     <div className="player-window-controls">
                       <button className="window-button" onClick={() => void window.api.window.minimize()} aria-label="Minimize">
@@ -298,7 +292,7 @@ export function PlayerOverlay(): React.JSX.Element {
               {loading && !error ? (
                 <div className="player-center">
                   <div className="loading-ring" />
-                  <span>Preparing your media</span>
+                  <span>Opening</span>
                 </div>
               ) : error ? (
                 <div className="player-error ui-block">
@@ -414,15 +408,17 @@ export function PlayerOverlay(): React.JSX.Element {
 
               {panel ? (
                 <div className="player-panel ui-block" ref={panelRef}>
-                  <PanelContent
-                    panel={panel}
-                    onClose={() => setPanel(null)}
-                    onOpenSettings={() => {
-                      setView('settings')
-                      setSettingsSection(panel === 'eq' ? 'audio' : 'subtitles')
-                      void handleClose()
-                    }}
-                  />
+                  <div className="player-panel-scroll">
+                    <PanelContent
+                      panel={panel}
+                      onClose={() => setPanel(null)}
+                      onOpenSettings={() => {
+                        setView('settings')
+                        setSettingsSection(panel === 'eq' ? 'audio' : 'subtitles')
+                        void handleClose()
+                      }}
+                    />
+                  </div>
                 </div>
               ) : null}
             </>
@@ -453,8 +449,6 @@ function AudioStage({ item, playing }: { item: MediaInfo; playing: boolean }): R
   const cover = thumbSrc(item)
   return (
     <div className="audio-stage">
-      {cover ? <img className="audio-bg" src={cover} alt="" /> : <div className="audio-bg fallback tone-4" />}
-      <div className="audio-wash" />
       <div className="audio-content">
         <div className="audio-cover">
           {cover ? <img src={cover} alt="" /> : <Music2 size={64} />}

@@ -23,8 +23,8 @@ export function DropOverlay({ active }: { active: boolean }): React.JSX.Element 
             <span className="drop-icon">
               <UploadCloud size={34} />
             </span>
-            <h2>Drop it. It plays.</h2>
-            <p>Release files, folders or a playlist anywhere in the window.</p>
+            <h2>Drop to play</h2>
+            <p>Files, folders or a playlist</p>
             <div className="drop-formats">
               <span>
                 <Film size={14} /> MKV · HEVC · AVI · TS

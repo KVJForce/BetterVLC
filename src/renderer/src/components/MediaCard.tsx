@@ -1,4 +1,5 @@
 import { MoreHorizontal, Music2, Play, Film } from 'lucide-react'
+import { Timeline } from './Timeline'
 import { Routes } from '../../../shared/protocol'
 import type { MediaInfo } from '../../../shared/types'
 import { formatTime, resolutionLabel } from '../lib/format'
@@ -14,12 +15,6 @@ export function thumbSrc(item: MediaInfo): string | undefined {
     : undefined
 }
 
-export function toneFor(id: string): number {
-  let hash = 0
-  for (let i = 0; i < id.length; i += 1) hash = (hash * 31 + id.charCodeAt(i)) >>> 0
-  return hash % 6
-}
-
 export function MediaArt({
   item,
   className = '',
@@ -31,12 +26,11 @@ export function MediaArt({
 }): React.JSX.Element {
   const src = thumbSrc(item)
   return (
-    <div className={`media-art ${className} tone-${toneFor(item.id)}`}>
+    <div className={`media-art ${className}`}>
       {src ? <img src={src} alt="" loading="lazy" draggable={false} /> : null}
       {!src ? (
         <div className="art-fallback">
           {item.kind === 'audio' ? <Music2 size={iconSize} /> : <Film size={iconSize} />}
-          <span>{item.title.slice(0, 1).toUpperCase()}</span>
         </div>
       ) : null}
     </div>
@@ -120,14 +114,8 @@ export function MediaCard({
       }}
       onClick={() => playMedia(item, queue)}
     >
-      <div className="card-art-wrap">
+      <div className={`card-art-wrap ${progress > 0.01 ? 'started' : ''}`}>
         <MediaArt item={item} className="card-art" iconSize={wide ? 46 : 32} />
-        <div className="card-shade" />
-        <div className="card-top">
-          {item.hdr ? <span className="chip hdr">HDR</span> : null}
-          {resolution ? <span className="chip">{resolution}</span> : null}
-          {item.kind === 'audio' ? <span className="chip">Audio</span> : null}
-        </div>
         <span className="card-duration">{formatTime(item.duration)}</span>
         <button
           className="card-more"
@@ -148,17 +136,17 @@ export function MediaCard({
             playMedia(item, queue)
           }}
         >
-          <Play size={20} fill="currentColor" />
+          <Play size={18} fill="currentColor" />
         </button>
-        {progress > 0.01 ? (
-          <div className="card-progress">
-            <div style={{ width: `${Math.min(progress * 100, 100)}%` }} />
-          </div>
-        ) : null}
       </div>
+      {progress > 0.01 ? <Timeline progress={progress} /> : null}
       <div className="card-info">
         <h3 title={item.title}>{item.title}</h3>
-        <p>{meta}</p>
+        <p>
+          {progress > 0.01
+            ? `${formatTime(history?.position ?? 0)} / ${formatTime(item.duration)}`
+            : [meta, item.hdr ? 'HDR' : null].filter(Boolean).join(' · ')}
+        </p>
       </div>
     </article>
   )

@@ -4,7 +4,6 @@ import {
   Grid2X2,
   List,
   MoreHorizontal,
-  Music2,
   Play,
   Plus,
   Radio,
@@ -18,6 +17,7 @@ import { useHistory, historyEntry, progressOf } from '../store/history'
 import { usePlayer } from '../store/player'
 import { useUi } from '../store/ui'
 import { MediaArt, MediaCard } from '../components/MediaCard'
+import { Timeline } from '../components/Timeline'
 import { addFolder, openMediaFiles, playMedia } from '../lib/actions'
 import { formatTime, resolutionLabel } from '../lib/format'
 
@@ -26,13 +26,11 @@ type Sort = 'recent' | 'title' | 'duration' | 'played'
 
 export function LibraryPage(): React.JSX.Element {
   const items = useLibrary((state) => state.items)
-  const folders = useLibrary((state) => state.folders)
   const loaded = useLibrary((state) => state.loaded)
   const rescan = useLibrary((state) => state.rescan)
   const history = useHistory((state) => state.entries)
   const libraryFolder = useUi((state) => state.libraryFolder)
   const setLibraryFolder = useUi((state) => state.setLibraryFolder)
-  const setView = useUi((state) => state.setView)
   const setUrlOpen = useUi((state) => state.setUrlOpen)
   const [filter, setFilter] = useState<Filter>('all')
   const [sort, setSort] = useState<Sort>('recent')
@@ -82,10 +80,6 @@ export function LibraryPage(): React.JSX.Element {
             <RefreshCw size={16} />
             Rescan
           </button>
-          <button className="button primary" onClick={() => void addFolder()}>
-            <Plus size={16} />
-            Add folder
-          </button>
         </div>
       </header>
 
@@ -95,7 +89,7 @@ export function LibraryPage(): React.JSX.Element {
           <input
             ref={searchRef}
             value={query}
-            placeholder="Filter your library…"
+            placeholder="Filter"
             onChange={(event) => setQuery(event.target.value)}
           />
           {query ? (
@@ -104,14 +98,14 @@ export function LibraryPage(): React.JSX.Element {
             </button>
           ) : null}
         </div>
-        <div className="filter-chips">
+        <div className="filter-chips" role="group" aria-label="Media type">
           {(['all', 'video', 'audio'] as Filter[]).map((value) => (
             <button
               key={value}
               className={`chip-button ${filter === value ? 'active' : ''}`}
               onClick={() => setFilter(value)}
             >
-              {value === 'all' ? 'All media' : value === 'video' ? 'Video' : 'Audio'}
+              {value === 'all' ? 'All' : value === 'video' ? 'Video' : 'Audio'}
             </button>
           ))}
           {libraryFolder ? (
@@ -152,17 +146,12 @@ export function LibraryPage(): React.JSX.Element {
 
       {!loaded ? (
         <div className="empty-state compact" aria-busy="true">
-          <h2>Loading library</h2>
-          <p>Reading your collection…</p>
+          <p>Reading library…</p>
         </div>
       ) : !items.length ? (
         <div className="empty-state">
-          <div className="empty-art">
-            <div className="empty-ring" />
-            <Music2 size={38} />
-          </div>
-          <h2>Your library is waiting</h2>
-          <p>Add a folder and BetterVLC will find the artwork, read every codec and keep your place.</p>
+          <h2>No media yet</h2>
+          <p>Add a folder to fill the library</p>
           <div className="empty-actions">
             <button className="button primary" onClick={() => void addFolder()}>
               <Plus size={16} /> Add folder
@@ -177,9 +166,8 @@ export function LibraryPage(): React.JSX.Element {
         </div>
       ) : filtered.length === 0 ? (
         <div className="empty-state compact">
-          <Search size={30} />
           <h2>No matches</h2>
-          <p>Try another search or clear the filters.</p>
+          <p>Try another search or clear the filters</p>
           <button
             className="button ghost"
             onClick={() => {
@@ -206,8 +194,9 @@ export function LibraryPage(): React.JSX.Element {
             <div className="media-list">
               <div className="list-head">
                 <span>Title</span>
-                <span>Source</span>
-                <span>Format</span>
+                <span>Folder</span>
+                <span>Resolution</span>
+                <span>Codec</span>
                 <span>Duration</span>
                 <span />
               </div>
@@ -219,16 +208,6 @@ export function LibraryPage(): React.JSX.Element {
         </section>
       )}
 
-      {filtered.length ? (
-        <footer className="library-foot">
-          <span>{filtered.length} items</span>
-          <span className="dot" />
-          <span>{folders.length} folders</span>
-          <button className="text-button" onClick={() => setView('home')}>
-            Back to home
-          </button>
-        </footer>
-      ) : null}
     </div>
   )
 }
@@ -290,18 +269,12 @@ function LibraryRow({ item, queue }: { item: MediaInfo; queue: MediaInfo[] }): R
         <div>
           <strong title={item.title}>{item.title}</strong>
           <span>{item.tags?.artist ?? item.name}</span>
-          {progress > 0.01 ? (
-            <div className="row-progress">
-              <div style={{ width: `${progress * 100}%` }} />
-            </div>
-          ) : null}
+          {progress > 0.01 ? <Timeline progress={progress} /> : null}
         </div>
       </div>
       <span className="row-folder">{item.folder?.split(/[\\/]/).filter(Boolean).pop() ?? 'Stream'}</span>
-      <span className="row-format">
-        {resolution ?? item.container.split(',')[0]?.toUpperCase()}
-        {item.videoCodec ? ` · ${item.videoCodec.toUpperCase()}` : ''}
-      </span>
+      <span className="row-format">{resolution ?? '—'}</span>
+      <span className="row-format">{item.videoCodec?.toUpperCase() ?? item.container.split(',')[0]?.toUpperCase()}</span>
       <span className="row-duration">{formatTime(item.duration)}</span>
       <button
         className="icon-button"

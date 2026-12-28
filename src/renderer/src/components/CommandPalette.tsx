@@ -83,7 +83,6 @@ export function CommandPalette(): React.JSX.Element {
         id: 'nav-home',
         group: 'Go to',
         label: 'Home',
-        hint: 'Your library at a glance',
         icon: Home,
         keywords: 'start dashboard',
         run: go('home')
@@ -92,7 +91,6 @@ export function CommandPalette(): React.JSX.Element {
         id: 'nav-library',
         group: 'Go to',
         label: 'Library',
-        hint: 'Browse every title',
         icon: LibraryBig,
         keywords: 'collection media files',
         run: go('library')
@@ -101,7 +99,6 @@ export function CommandPalette(): React.JSX.Element {
         id: 'nav-queue',
         group: 'Go to',
         label: 'Queue',
-        hint: 'See what is coming up',
         icon: ListMusic,
         keywords: 'playlist up next',
         run: go('queue')
@@ -110,7 +107,6 @@ export function CommandPalette(): React.JSX.Element {
         id: 'nav-settings',
         group: 'Go to',
         label: 'Settings',
-        hint: 'Tune the player',
         icon: Settings2,
         keywords: 'preferences options',
         run: go('settings')
@@ -119,7 +115,7 @@ export function CommandPalette(): React.JSX.Element {
         id: 'open-files',
         group: 'Media',
         label: 'Open media files',
-        hint: 'Play anything from your computer',
+        hint: 'Play from this computer',
         icon: FileVideo,
         keywords: 'file open browse',
         run: () => void openMediaFiles()
@@ -365,7 +361,7 @@ export function CommandPalette(): React.JSX.Element {
                     setPaletteOpen(false)
                   }
                 }}
-                placeholder="Search your library, actions, settings…"
+                placeholder="Search"
                 spellCheck={false}
                 aria-label="Search commands and media"
               />

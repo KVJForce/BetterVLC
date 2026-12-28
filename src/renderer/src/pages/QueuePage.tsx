@@ -12,9 +12,9 @@ import {
   X
 } from 'lucide-react'
 import { usePlayer } from '../store/player'
-import { useHistory, historyEntry, progressOf } from '../store/history'
 import { useUi } from '../store/ui'
 import { MediaArt } from '../components/MediaCard'
+import { Timeline } from '../components/Timeline'
 import { openMediaFiles, playMedia } from '../lib/actions'
 import { formatTime, totalDuration } from '../lib/format'
 
@@ -35,7 +35,6 @@ export function QueuePage(): React.JSX.Element {
   const stop = usePlayer((state) => state.stop)
   const setQueueOpen = useUi((state) => state.setQueueOpen)
   const showContextMenu = useUi((state) => state.showContextMenu)
-  const entry = useHistory((state) => (item ? historyEntry(state.entries, item) : undefined))
 
   if (!item || !queue.length) {
     return (
@@ -43,16 +42,11 @@ export function QueuePage(): React.JSX.Element {
         <header className="library-head">
           <div>
             <h1>Queue</h1>
-            <p>Nothing queued yet. Your next watch is one click away.</p>
           </div>
         </header>
         <div className="empty-state">
-          <div className="empty-art">
-            <div className="empty-ring" />
-            <ListMusic size={38} />
-          </div>
           <h2>The queue is empty</h2>
-          <p>Open a file or add a folder to start a session.</p>
+          <p>Files you play line up here</p>
           <div className="empty-actions">
             <button className="button primary" onClick={() => void openMediaFiles()}>
               <Plus size={16} /> Open media
@@ -63,8 +57,6 @@ export function QueuePage(): React.JSX.Element {
     )
   }
 
-  const progress = progressOf(entry)
-  const upNext = queue.slice(index + 1)
 
   return (
     <div className="page queue-page">
@@ -103,9 +95,7 @@ export function QueuePage(): React.JSX.Element {
               .join(' · ')}
           </p>
           <div className="now-progress">
-            <div className="now-progress-track">
-              <div style={{ width: `${duration ? (time / duration) * 100 : 0}%` }} />
-            </div>
+            <Timeline progress={duration ? time / duration : 0} />
             <span>
               {formatTime(time)} / {formatTime(duration)}
             </span>
@@ -124,13 +114,12 @@ export function QueuePage(): React.JSX.Element {
               Open in player
             </button>
           </div>
-          {progress > 0.01 ? <span className="resume-note">{Math.round(progress * 100)}% watched</span> : null}
         </div>
       </section>
 
       <section className="section queue-section">
         <div className="section-head">
-          <h2>Up next</h2>
+          <h2>In this queue</h2>
           <button className="text-button" onClick={() => void openMediaFiles()}>
             <Plus size={15} /> Add media
           </button>
@@ -219,12 +208,6 @@ export function QueuePage(): React.JSX.Element {
             )
           })}
         </div>
-        {upNext.length === 0 ? (
-          <div className="queue-end">
-            <ListMusic size={16} />
-            End of the queue. Add something else whenever you like.
-          </div>
-        ) : null}
       </section>
     </div>
   )
