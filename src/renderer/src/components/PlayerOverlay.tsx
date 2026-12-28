@@ -408,15 +408,17 @@ export function PlayerOverlay(): React.JSX.Element {
 
               {panel ? (
                 <div className="player-panel ui-block" ref={panelRef}>
-                  <PanelContent
-                    panel={panel}
-                    onClose={() => setPanel(null)}
-                    onOpenSettings={() => {
-                      setView('settings')
-                      setSettingsSection(panel === 'eq' ? 'audio' : 'subtitles')
-                      void handleClose()
-                    }}
-                  />
+                  <div className="player-panel-scroll">
+                    <PanelContent
+                      panel={panel}
+                      onClose={() => setPanel(null)}
+                      onOpenSettings={() => {
+                        setView('settings')
+                        setSettingsSection(panel === 'eq' ? 'audio' : 'subtitles')
+                        void handleClose()
+                      }}
+                    />
+                  </div>
                 </div>
               ) : null}
             </>

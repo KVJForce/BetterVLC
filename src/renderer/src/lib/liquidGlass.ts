@@ -12,7 +12,17 @@ const SELECTOR = [
   '.player-controls',
   '.player-heading',
   '.player-top-actions',
-  '.player-topbar > .round-button'
+  '.player-topbar > .round-button',
+  '.player-panel',
+  '.dropdown',
+  '.context-menu',
+  '.palette',
+  '.modal',
+  '.toast',
+  '.drawer',
+  '.drop-card',
+  '.center-play',
+  '.scrubber-tooltip'
 ].join(',')
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
@@ -72,7 +82,8 @@ export function startLiquidGlass(): () => void {
     if (!filter || !width || !height) return
     const short = Math.min(width, height)
     const radius = Math.min(parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0, short / 2)
-    const bezel = Math.min(24, short / 2)
+    // Only the outer part of the surface bends, like the rim of a thick lens.
+    const bezel = Math.round(Math.min(Math.max(short * 0.18, 8), 28))
     const map = document.createElementNS(SVG_NS, 'feImage')
     map.setAttribute('href', displacementMap(width, height, radius, bezel))
     map.setAttribute('width', String(width))
@@ -109,6 +120,9 @@ export function startLiquidGlass(): () => void {
       filter.setAttribute('color-interpolation-filters', 'sRGB')
       svg.appendChild(filter)
       surfaces.set(element, filter)
+      // A data attribute survives React rewriting className.
+      element.dataset.glass = ''
+      if (getComputedStyle(element).position === 'static') element.style.position = 'relative'
       resize.observe(element, { box: 'border-box' })
     }
   }
@@ -120,7 +134,10 @@ export function startLiquidGlass(): () => void {
   return () => {
     mutations.disconnect()
     resize.disconnect()
-    for (const element of surfaces.keys()) element.style.removeProperty('--lg-lens')
+    for (const element of surfaces.keys()) {
+      element.style.removeProperty('--lg-lens')
+      delete element.dataset.glass
+    }
     surfaces.clear()
     svg.remove()
   }
