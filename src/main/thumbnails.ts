@@ -1,31 +1,8 @@
-import { spawn } from 'node:child_process'
 import path from 'node:path'
 import fs from 'node:fs'
-import { binaryPath, cacheDir } from './config'
+import { cacheDir } from './config'
+import { runFfmpeg as run } from './ffmpeg'
 import type { MediaInfo } from '../shared/types'
-
-function run(args: string[], timeoutMs = 30000): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(binaryPath('ffmpeg'), ['-hide_banner', '-loglevel', 'error', '-y', ...args], {
-      windowsHide: true
-    })
-    let err = ''
-    const timer = setTimeout(() => {
-      child.kill('SIGKILL')
-      reject(new Error('Thumbnail generation timed out'))
-    }, timeoutMs)
-    child.stderr.on('data', (d) => (err += d.toString()))
-    child.on('error', (e) => {
-      clearTimeout(timer)
-      reject(e)
-    })
-    child.on('close', (code) => {
-      clearTimeout(timer)
-      if (code === 0) resolve()
-      else reject(new Error(err.trim() || `ffmpeg exited with code ${code}`))
-    })
-  })
-}
 
 export function thumbFileName(info: MediaInfo): string {
   const stamp = Math.round(info.mtime || info.addedAt)

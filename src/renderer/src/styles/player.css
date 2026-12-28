@@ -53,6 +53,22 @@
   transition: filter 0.2s;
 }
 
+/* Ambient glow: the video lets it through where it has no picture. */
+.player-video.has-ambient {
+  position: relative;
+  background: transparent;
+}
+
+.ambient-glow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: blur(64px) saturate(1.6) brightness(0.8);
+  transform: scale(1.15);
+  pointer-events: none;
+}
+
 .player-video.is-audio {
   opacity: 0;
 }
@@ -474,6 +490,32 @@
   pointer-events: none;
   transform: translateX(-50%);
   white-space: nowrap;
+}
+
+.scrubber-tooltip.has-preview {
+  align-items: center;
+  width: 192px;
+  padding: 6px 6px 5px;
+  border-radius: var(--radius-md);
+}
+
+.scrubber-preview {
+  width: 180px;
+  height: 101px;
+  margin-bottom: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: #000;
+}
+
+.scrubber-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.scrubber-preview img[hidden] {
+  display: none;
 }
 
 .scrubber-tooltip strong {

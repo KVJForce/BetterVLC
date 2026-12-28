@@ -18,6 +18,8 @@ coherent product instead of a stack of dialogs.
   transcoded to fragmented MP4 and streamed through Media Source Extensions.
 - **A real library.** Add folders, scan recursively, watch for changes, resume
   playback, filter by type, and sort by recency, title or length.
+- **See where you are going.** Hover the timeline for a picture of that
+  moment, and let ambient glow carry the video's colours into the black bars.
 - **Subtitles that look right.** Embedded and external SRT/ASS/SSA/VTT tracks,
   auto-selection, delay control, custom typeface, size, colour, outline and
   background.

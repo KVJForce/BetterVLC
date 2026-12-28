@@ -28,6 +28,7 @@ export interface SettingsState {
   theme: ThemeMode
   accent: Accent
   reduceMotion: boolean
+  ambientMode: boolean
   volume: number
   autoplay: boolean
   resume: boolean
@@ -90,6 +91,7 @@ const baseSettings = {
   theme: 'dark' as ThemeMode,
   accent: 'lamp' as Accent,
   reduceMotion: false,
+  ambientMode: true,
   volume: 0.8,
   autoplay: true,
   resume: true,

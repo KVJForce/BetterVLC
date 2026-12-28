@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import type { ChapterInfo } from '../../../shared/types'
 import { playback } from '../lib/playback'
 import { formatTime } from '../lib/format'
+import { previewSecond } from '../../../shared/preview'
+import { Routes } from '../../../shared/protocol'
 
 interface ScrubberProps {
   time: number
@@ -10,9 +12,11 @@ interface ScrubberProps {
   abLoop: { a: number | null; b: number | null }
   onSeek: (time: number) => void
   live?: boolean
+  /** Library id of a local video, for preview frames; null when there are none. */
+  previewId: string | null
 }
 
-export function Scrubber({ time, duration, chapters, abLoop, onSeek, live }: ScrubberProps): React.JSX.Element {
+export function Scrubber({ time, duration, chapters, abLoop, onSeek, live, previewId }: ScrubberProps): React.JSX.Element {
   const trackRef = useRef<HTMLDivElement>(null)
   const [hover, setHover] = useState<{ x: number; time: number } | null>(null)
   const [dragging, setDragging] = useState(false)
@@ -44,6 +48,11 @@ export function Scrubber({ time, duration, chapters, abLoop, onSeek, live }: Scr
     }
     return found
   }
+
+  const previewUrl =
+    previewId && hover && !live && duration > 0
+      ? `${window.api.baseUrl}${Routes.preview(previewId, previewSecond(hover.time, duration), window.api.mediaToken)}`
+      : null
 
   return (
     <div
@@ -115,9 +124,10 @@ export function Scrubber({ time, duration, chapters, abLoop, onSeek, live }: Scr
       ) : null}
       {hover && !live ? (
         <div
-          className="scrubber-tooltip"
-          style={{ left: `clamp(44px, ${hover.x}px, calc(100% - 44px))` }}
+          className={`scrubber-tooltip ${previewUrl ? 'has-preview' : ''}`}
+          style={{ left: `clamp(${previewUrl ? 100 : 44}px, ${hover.x}px, calc(100% - ${previewUrl ? 100 : 44}px))` }}
         >
+          {previewUrl ? <PreviewImage key={previewId} url={previewUrl} /> : null}
           <strong>{formatTime(hover.time)}</strong>
           {chapterAt(hover.time) ? <span>{chapterAt(hover.time)?.title}</span> : null}
         </div>
@@ -127,6 +137,39 @@ export function Scrubber({ time, duration, chapters, abLoop, onSeek, live }: Scr
           <strong>Live stream</strong>
           <span>Elapsed {formatTime(time)}</span>
         </div>
+      ) : null}
+    </div>
+  )
+}
+
+/**
+ * Loads one frame at a time and then moves on to whatever is wanted by then,
+ * so a sweep across the timeline does not start an ffmpeg run per pixel.
+ */
+function PreviewImage({ url }: { url: string }): React.JSX.Element {
+  const [shown, setShown] = useState<string | null>(null)
+  const [loading, setLoading] = useState(url)
+  const [settled, setSettled] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (settled === loading && url !== loading) setLoading(url)
+  }, [url, loading, settled])
+
+  return (
+    <div className="scrubber-preview">
+      {shown ? <img src={shown} alt="" /> : null}
+      {loading !== shown ? (
+        <img
+          key={loading}
+          src={loading}
+          alt=""
+          hidden
+          onLoad={() => {
+            setShown(loading)
+            setSettled(loading)
+          }}
+          onError={() => setSettled(loading)}
+        />
       ) : null}
     </div>
   )
