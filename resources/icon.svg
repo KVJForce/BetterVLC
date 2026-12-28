@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs>
+ <clipPath id="tile"><rect x="64" y="64" width="896" height="896" rx="212"/></clipPath>
+ <linearGradient id="base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2c31"/><stop offset="1" stop-color="#111113"/></linearGradient>
+ <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".35" stop-color="#fff" stop-opacity=".14"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/></linearGradient>
+ <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5cd99"/><stop offset="1" stop-color="#d08c3c"/></linearGradient>
+ <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".46"/><stop offset=".5" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity=".24"/></linearGradient>
+ <filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="90"/></filter>
+ <filter id="drop" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="22" stdDeviation="30" flood-color="#000" flood-opacity=".45"/></filter>
+ <clipPath id="watched"><rect x="0" y="0" width="544" height="1024"/></clipPath>
+</defs>
+<g clip-path="url(#tile)"><rect x="64" y="64" width="896" height="896" fill="url(#base)"/><circle cx="330" cy="420" r="260" fill="#dfa45c" opacity=".38" filter="url(#soft)"/>
+<circle cx="770" cy="720" r="240" fill="#6fb3c0" opacity=".32" filter="url(#soft)"/><path d="M372 300 C372 255 420 228 459 251 L770 452 C815 481 815 543 770 572 L459 773 C420 796 372 769 372 724 Z" fill="#fff" opacity=".3"/>
+<g filter="url(#drop)"><path d="M372 300 C372 255 420 228 459 251 L770 452 C815 481 815 543 770 572 L459 773 C420 796 372 769 372 724 Z" fill="url(#glass)"/></g>
+<path d="M372 300 C372 255 420 228 459 251 L770 452 C815 481 815 543 770 572 L459 773 C420 796 372 769 372 724 Z" fill="url(#amber)" clip-path="url(#watched)"/>
+<path d="M372 300 C372 255 420 228 459 251 L770 452 C815 481 815 543 770 572 L459 773 C420 796 372 769 372 724 Z" fill="none" stroke="url(#rim)" stroke-width="12"/>
+<rect x="521.0" y="190" width="46" height="644" rx="23.0" fill="#fff" filter="url(#drop)"/></g>
+<rect x="68" y="68" width="888" height="888" rx="208" fill="none" stroke="url(#rim)" stroke-width="8"/>
+</svg>
