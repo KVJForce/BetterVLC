@@ -72,7 +72,8 @@ describe('cleanTitle', () => {
     expect(cleanTitle('my   movie    title.mkv')).toBe('my movie title')
   })
 
-  it('handles Windows backslash paths via path.basename', () => {
+  // A backslash is an ordinary filename character outside Windows.
+  it.runIf(process.platform === 'win32')('handles Windows backslash paths via path.basename', () => {
     expect(cleanTitle('C:\\Videos\\Movies\\some.movie.2020.mkv')).toBe('some movie 2020')
   })
 
