@@ -165,8 +165,41 @@ export function SettingsPage(): React.JSX.Element {
                     onChange={(value) => settings.update({ maxHeight: Number(value) })}
                   />
                 </SettingRow>
-                <SettingRow label="Hardware acceleration" description="Let the GPU help with decoding.">
+                <SettingRow label="Hardware acceleration" description="Use the GPU to decode video that has to be converted.">
                   <Toggle checked={settings.hwDecode} onChange={(value) => settings.update({ hwDecode: value })} />
+                </SettingRow>
+                <SettingRow
+                  label="Keep multichannel audio"
+                  description="Preserve 5.1 and wider surround layouts. When off, audio is mixed down to stereo — AAC-LC stereo tracks still copy without re-encoding."
+                >
+                  <Toggle
+                    checked={settings.keepMultichannelAudio}
+                    onChange={(value) => settings.update({ keepMultichannelAudio: value })}
+                  />
+                </SettingRow>
+                <SettingRow
+                  label="Burn in bitmap subtitles"
+                  description="Render PGS/VobSub tracks into the video (the server re-encodes while they are on). When off, bitmap tracks stay unavailable."
+                >
+                  <Toggle
+                    checked={settings.burnBitmapSubtitles}
+                    onChange={(value) => settings.update({ burnBitmapSubtitles: value })}
+                  />
+                </SettingRow>
+                <SettingRow
+                  label="Hardware encoding"
+                  description="Use the GPU (NVENC, Quick Sync or AMF) for transcodes when a verified encoder is available. Off always uses libx264."
+                >
+                  <Select
+                    value={settings.hwEncode}
+                    options={[
+                      { value: 'auto', label: 'Auto' },
+                      { value: 'off', label: 'Off' }
+                    ]}
+                    onChange={(value) =>
+                      settings.update({ hwEncode: value === 'off' ? 'off' : 'auto' })
+                    }
+                  />
                 </SettingRow>
                 <SettingRow label="Deinterlace" description="Smooth out interlaced footage from older discs and broadcasts.">
                   <Toggle

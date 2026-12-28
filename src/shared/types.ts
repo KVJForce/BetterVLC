@@ -3,6 +3,8 @@ export type MediaKind = 'video' | 'audio'
 export interface AudioTrackInfo {
   index: number
   codec: string
+  /** Codec profile as reported by ffprobe (e.g. "LC" for AAC-LC). */
+  profile?: string
   channels: number
   channelLayout?: string
   language?: string

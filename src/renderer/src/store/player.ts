@@ -109,7 +109,9 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     playback.configure({
       maxHeight: settings.maxHeight,
       deinterlace: settings.deinterlace,
-      hwDecode: settings.hwDecode
+      hwDecode: settings.hwDecode,
+      keepMultichannel: settings.keepMultichannelAudio,
+      hwEncode: settings.hwEncode
     })
     playback.setVolume(settings.volume)
     playback.setEq(settings.eq)
@@ -143,12 +145,16 @@ export const usePlayer = create<PlayerState>((set, get) => ({
       if (
         state.maxHeight !== previous.maxHeight ||
         state.deinterlace !== previous.deinterlace ||
-        state.hwDecode !== previous.hwDecode
+        state.hwDecode !== previous.hwDecode ||
+        state.keepMultichannelAudio !== previous.keepMultichannelAudio ||
+        state.hwEncode !== previous.hwEncode
       ) {
         playback.configure({
           maxHeight: state.maxHeight,
           deinterlace: state.deinterlace,
-          hwDecode: state.hwDecode
+          hwDecode: state.hwDecode,
+          keepMultichannel: state.keepMultichannelAudio,
+          hwEncode: state.hwEncode
         })
       }
       if (state.eq !== previous.eq) playback.setEq(state.eq)
@@ -177,7 +183,9 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     playback.configure({
       maxHeight: settings.maxHeight,
       deinterlace: settings.deinterlace,
-      hwDecode: settings.hwDecode
+      hwDecode: settings.hwDecode,
+      keepMultichannel: settings.keepMultichannelAudio,
+      hwEncode: settings.hwEncode
     })
     playback.setVolume(settings.volume)
     playback.setRate(settings.defaultSpeed)
@@ -218,7 +226,13 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     }
     if (settings.subtitle.auto && item.subtitleTracks.length) {
       const preferred = pickSubtitle(item.subtitleTracks, settings.subtitle.language)
-      if (preferred) window.setTimeout(() => void get().setSubtitle(preferred.index), 60)
+      if (preferred) {
+        // Start the WebVTT extraction in the background now: it overlaps
+        // stream startup instead of blocking the first cue on a full-file
+        // demux (measured ~5 s on a 1.1 GB MKV).
+        void window.api.media.prewarmSubtitle(item.id, preferred.index)
+        window.setTimeout(() => void get().setSubtitle(preferred.index), 60)
+      }
     }
   },
 
@@ -316,15 +330,35 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     if (!item) return
     if (index < 0) {
       set({ subtitleIndex: -1, cue: null })
+      if (playback.getBurnSubtitle() !== null) playback.setBurnSubtitle(null)
       await playback.loadSubtitle(null)
       return
     }
     const track = get().subtitleTracks.find((entry) => entry.index === index)
     if (!track) return
+    // Embedded bitmap tracks (PGS, VobSub…) cannot be converted to text, so
+    // with burn-in enabled the server renders them into the video instead.
+    if (
+      item.kind === 'video' &&
+      !track.external &&
+      BITMAP_SUBTITLE_CODECS.has(track.codec) &&
+      useSettings.getState().burnBitmapSubtitles
+    ) {
+      set({ subtitleIndex: index, cue: null })
+      playback.clearSubtitle()
+      playback.setBurnSubtitle(track.index)
+      useUi.getState().toast({
+        title: 'Subtitles burned in',
+        description: 'Bitmap subtitles are rendered into the video — playback restarts.',
+        duration: 4000
+      })
+      return
+    }
+    if (playback.getBurnSubtitle() !== null) playback.setBurnSubtitle(null)
     set({ subtitleIndex: index, cue: null })
     let url: string | null = null
     if (track.external && track.token) {
-      url = `${window.api.baseUrl}${Routes.externalSubtitle(track.token)}`
+      url = `${window.api.baseUrl}${Routes.externalSubtitle(track.token, window.api.mediaToken)}`
     } else {
       url = await window.api.media.subtitleUrl(item.id, track.index)
     }

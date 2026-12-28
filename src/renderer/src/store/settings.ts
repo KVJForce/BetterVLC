@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import type { HardwareEncodeMode } from '../lib/playback'
 
 export type ThemeMode = 'dark' | 'light' | 'system'
 export type Accent = 'lamp' | 'ice' | 'rose' | 'moss' | 'slate'
@@ -35,6 +36,12 @@ export interface SettingsState {
   maxHeight: number
   deinterlace: boolean
   hwDecode: boolean
+  /** Keep surround layouts (up to 5.1+) instead of downmixing to stereo. */
+  keepMultichannelAudio: boolean
+  /** Render embedded bitmap subtitles (PGS/VobSub) into the video. */
+  burnBitmapSubtitles: boolean
+  /** Hardware H.264 encoding for transcodes: auto-detect, or off. */
+  hwEncode: HardwareEncodeMode
   miniPlayer: boolean
   visualizer: boolean
   subtitle: SubtitleSettings
@@ -91,6 +98,9 @@ const baseSettings = {
   maxHeight: 1080,
   deinterlace: false,
   hwDecode: true,
+  keepMultichannelAudio: false,
+  burnBitmapSubtitles: true,
+  hwEncode: 'auto' as HardwareEncodeMode,
   miniPlayer: true,
   visualizer: true,
   subtitle: defaultSubtitle,

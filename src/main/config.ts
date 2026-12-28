@@ -4,22 +4,52 @@ import fs from 'node:fs'
 
 export const isDev = !app.isPackaged
 
-export function binaryPath(name: 'ffmpeg' | 'ffprobe'): string {
-  if (app.isPackaged) {
-    return path.join(process.resourcesPath, 'bin', `${name}.exe`)
+/**
+ * Directory inside `node_modules/ffprobe-static/bin` for a platform/arch
+ * pair, or null when the upstream package ships no binary for it (e.g.
+ * win32/arm64, linux/arm64) — callers must fail loudly instead of embedding
+ * a foreign-arch binary.
+ */
+export function ffprobeStaticDir(platform: string, arch: string): string | null {
+  const p =
+    platform === 'win32' ? 'win32' : platform === 'darwin' ? 'darwin' : platform === 'linux' ? 'linux' : null
+  const a = arch === 'x64' ? 'x64' : arch === 'ia32' ? 'ia32' : arch === 'arm64' ? 'arm64' : null
+  if (!p || !a) return null
+  if ((p === 'win32' || p === 'linux') && a === 'arm64') return null
+  if (p === 'darwin' && a === 'ia32') return null
+  return `${p}/${a}`
+}
+
+export interface BinaryResolution {
+  isPackaged: boolean
+  appPath: string
+  resourcesPath?: string
+  platform: string
+  arch: string
+}
+
+/** Pure path resolution; `binaryPath` below feeds it from Electron/process. */
+export function resolveBinaryPath(name: 'ffmpeg' | 'ffprobe', r: BinaryResolution): string {
+  const exe = r.platform === 'win32' ? '.exe' : ''
+  if (r.isPackaged) {
+    return path.join(r.resourcesPath ?? '', 'bin', `${name}${exe}`)
   }
   if (name === 'ffmpeg') {
-    return path.join(app.getAppPath(), 'node_modules', 'ffmpeg-static', 'ffmpeg.exe')
+    return path.join(r.appPath, 'node_modules', 'ffmpeg-static', `ffmpeg${exe}`)
   }
-  return path.join(
-    app.getAppPath(),
-    'node_modules',
-    'ffprobe-static',
-    'bin',
-    'win32',
-    'x64',
-    'ffprobe.exe'
-  )
+  const dir = ffprobeStaticDir(r.platform, r.arch)
+  if (!dir) throw new Error(`No bundled ffprobe binary for ${r.platform}/${r.arch}`)
+  return path.join(r.appPath, 'node_modules', 'ffprobe-static', 'bin', dir, `ffprobe${exe}`)
+}
+
+export function binaryPath(name: 'ffmpeg' | 'ffprobe'): string {
+  return resolveBinaryPath(name, {
+    isPackaged: app.isPackaged,
+    appPath: app.getAppPath(),
+    resourcesPath: process.resourcesPath,
+    platform: process.platform,
+    arch: process.arch
+  })
 }
 
 export function ensureDir(dir: string): string {

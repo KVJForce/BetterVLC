@@ -86,6 +86,12 @@ export interface StreamOptions {
   deinterlace: boolean
   hwDecode: boolean
   forceTranscode: boolean
+  /** Keep the source audio layout (up to 5.1+) instead of downmixing to stereo. */
+  keepMultichannel: boolean
+  /** Allow hardware H.264 encoding for transcodes (Auto); false = Off. */
+  hwEncode: boolean
+  /** Per-type subtitle stream index to burn into the video, or -1 for none. */
+  burnSubtitle: number
 }
 
 export type StreamOptionInput = Partial<StreamOptions>
@@ -105,6 +111,12 @@ export function encodeStreamOptions(id: string, options: StreamOptionInput = {})
   params.set('di', options.deinterlace ? '1' : '0')
   params.set('hw', options.hwDecode === false ? '0' : '1')
   if (options.forceTranscode) params.set('tc', '1')
+  if (options.keepMultichannel) params.set('ml', '1')
+  params.set('he', options.hwEncode === false ? '0' : '1')
+  const burn = options.burnSubtitle
+  if (burn !== undefined && Number.isFinite(burn) && burn >= 0) {
+    params.set('sb', String(Math.floor(burn)))
+  }
   return params.toString()
 }
 
@@ -120,18 +132,42 @@ export function decodeStreamOptions(params: URLSearchParams, duration = 0): Stre
     maxHeight: clampMaxHeight(params.get('mh')),
     deinterlace: params.get('di') === '1',
     hwDecode: params.get('hw') !== '0',
-    forceTranscode: params.get('tc') === '1'
+    forceTranscode: params.get('tc') === '1',
+    keepMultichannel: params.get('ml') === '1',
+    hwEncode: params.get('he') !== '0',
+    burnSubtitle: (() => {
+      const raw = Number(params.get('sb') ?? -1)
+      return Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) : -1
+    })()
   }
 }
 
+/**
+ * Query param carrying the per-session stream-server token. The renderer's
+ * <video> and <track> elements cannot set headers, so the token rides in the
+ * URL. The server rejects requests whose token is missing or wrong with 403;
+ * CORS is only a secondary defence.
+ */
+export const STREAM_TOKEN_PARAM = 'k'
+
+/** Append the session token to a route, preserving any existing query. */
+export function withStreamToken(route: string, token: string): string {
+  if (!token) return route
+  const separator = route.includes('?') ? '&' : '?'
+  return `${route}${separator}${STREAM_TOKEN_PARAM}=${encodeURIComponent(token)}`
+}
+
 export const Routes = {
-  media: (id: string): string => `/media/${encodeURIComponent(id)}`,
-  thumb: (name: string): string => `/thumb/${encodeURIComponent(name)}`,
-  stream: (id: string, options?: StreamOptionInput): string =>
-    `/stream?${encodeStreamOptions(id, options)}`,
-  subtitle: (id: string, trackIndex: number): string =>
-    `/subtitle/${encodeURIComponent(id)}/${trackIndex}`,
-  externalSubtitle: (token: string): string => `/subtitle-ext/${encodeURIComponent(token)}`
+  media: (id: string, token = ''): string =>
+    withStreamToken(`/media/${encodeURIComponent(id)}`, token),
+  thumb: (name: string, token = ''): string =>
+    withStreamToken(`/thumb/${encodeURIComponent(name)}`, token),
+  stream: (id: string, options?: StreamOptionInput, token = ''): string =>
+    withStreamToken(`/stream?${encodeStreamOptions(id, options)}`, token),
+  subtitle: (id: string, trackIndex: number, token = ''): string =>
+    withStreamToken(`/subtitle/${encodeURIComponent(id)}/${trackIndex}`, token),
+  externalSubtitle: (subtitleToken: string, token = ''): string =>
+    withStreamToken(`/subtitle-ext/${encodeURIComponent(subtitleToken)}`, token)
 }
 
 /** Server-side matchers for the routes above. */

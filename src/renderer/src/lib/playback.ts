@@ -13,10 +13,14 @@ export interface PlaybackSnapshot {
   rate: number
 }
 
+export type HardwareEncodeMode = 'auto' | 'off'
+
 interface PlaybackOptions {
   maxHeight: number
   deinterlace: boolean
   hwDecode: boolean
+  keepMultichannel: boolean
+  hwEncode: HardwareEncodeMode
 }
 
 interface MseSession {
@@ -51,7 +55,13 @@ export class PlaybackController {
   onError: ((message: string) => void) | null = null
   onSubtitleError: ((message: string) => void) | null = null
 
-  private options: PlaybackOptions = { maxHeight: 1080, deinterlace: false, hwDecode: true }
+  private options: PlaybackOptions = {
+    maxHeight: 1080,
+    deinterlace: false,
+    hwDecode: true,
+    keepMultichannel: false,
+    hwEncode: 'auto'
+  }
   private baseTime = 0
   private duration = 0
   private playingIntent = false
@@ -77,6 +87,7 @@ export class PlaybackController {
   private attached = false
   private nativeStart = 0
   private triedTranscode = false
+  private burnSubtitle: number | null = null
   private audioOnly = false
   private error: string | null = null
   private suppressProgress = false
@@ -128,6 +139,7 @@ export class PlaybackController {
     this.item = item
     this.audioOnly = item.kind === 'audio'
     this.audioIndex = opts.audio ?? 0
+    this.burnSubtitle = null
     this.triedTranscode = false
     this.error = null
     this.clearSubtitle()
@@ -158,7 +170,10 @@ export class PlaybackController {
         maxHeight: this.options.maxHeight,
         deinterlace: this.options.deinterlace,
         hwDecode: this.options.hwDecode,
-        forceTranscode
+        forceTranscode,
+        keepMultichannel: this.options.keepMultichannel,
+        hwEncode: this.options.hwEncode !== 'off',
+        burnSubtitle: this.burnSubtitle ?? undefined
       })
     } catch (error) {
       this.fail(error instanceof Error ? error.message : 'Could not prepare playback')
@@ -527,6 +542,21 @@ export class PlaybackController {
     if (!this.item || index === this.audioIndex) return
     this.audioIndex = index
     void this.loadAt(this.currentTime(), this.playingIntent)
+  }
+
+  /**
+   * Select (or clear) the embedded bitmap subtitle stream the server burns
+   * into the video. Changing it restarts the stream at the current position,
+   * exactly like an audio-track switch.
+   */
+  setBurnSubtitle(index: number | null): void {
+    if (index === this.burnSubtitle) return
+    this.burnSubtitle = index
+    if (this.item) void this.loadAt(this.currentTime(), this.playingIntent)
+  }
+
+  getBurnSubtitle(): number | null {
+    return this.burnSubtitle
   }
 
   retry(): void {

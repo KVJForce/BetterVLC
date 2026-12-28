@@ -14,10 +14,21 @@ export interface PlayerPlanOptions {
   deinterlace?: boolean
   hwDecode?: boolean
   forceTranscode?: boolean
+  /** Keep the source audio layout (up to 5.1+) instead of downmixing to stereo. */
+  keepMultichannel?: boolean
+  /** Allow hardware H.264 encoding for transcodes; false forces libx264. */
+  hwEncode?: boolean
+  /** Per-type subtitle track index to burn into the video (bitmap tracks). */
+  burnSubtitle?: number
 }
 
-export interface BetterVlcApi {
-  baseUrl: string
+export interface BetterVlcApi {  baseUrl: string
+  /**
+   * Per-session token the stream server requires on every media route.
+   * Handed over the same way as the port: argv argument with a synchronous
+   * IPC fallback (see H03 in HARDENING_PLAN.md).
+   */
+  mediaToken: string
   platform: string
   app: {
     info(): Promise<AppInfo>
@@ -49,6 +60,8 @@ export interface BetterVlcApi {
     openDropped(paths: string[]): Promise<{ items: MediaInfo[]; folders: string[] }>
     plan(id: string, options?: PlayerPlanOptions): Promise<PlaybackPlan>
     subtitleUrl(id: string, trackIndex: number): Promise<string | null>
+    /** Start WebVTT extraction in the background; false when not applicable. */
+    prewarmSubtitle(id: string, trackIndex: number): Promise<boolean>
     addSubtitle(file: string): Promise<ExternalSubtitle>
     saveSnapshot(dataUrl: string, suggested: string): Promise<string | null>
     sourceId(source: string): Promise<string>
