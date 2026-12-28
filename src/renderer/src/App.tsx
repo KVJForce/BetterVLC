@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { BITMAP_SUBTITLE_CODECS } from '../../shared/protocol'
 import { TitleBar } from './components/TitleBar'
+import { Ambient } from './components/Ambient'
+import { startLiquidGlass } from './lib/liquidGlass'
 import { Sidebar } from './components/Sidebar'
 import { TopBar } from './components/TopBar'
 import { PlayerOverlay } from './components/PlayerOverlay'
@@ -321,10 +323,13 @@ export function App(): React.JSX.Element {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [skipSeconds])
 
+  useEffect(() => startLiquidGlass(), [])
+
   const Page = PAGES[view]
 
   return (
     <div className="app-shell">
+      <Ambient />
       <TitleBar />
       <div className="app-body">
         <Sidebar />
