@@ -65,8 +65,8 @@ Development expects the FFmpeg and FFprobe binaries installed by
 
 Every push to `main` runs `.github/workflows/release.yml`. It typechecks, tests,
 and builds for Windows, Linux and macOS into a draft GitHub Release versioned
-`1.0.<workflow run number>`. The release is published only when all three builds
-succeed; otherwise it stays a draft that users never see. The version is injected
+`1.0.<workflow run number>`. Intel and Apple Silicon Macs are built on
+separate machines. The release is published only when every build succeeds; otherwise it stays a draft that users never see. The version is injected
 at build time, so `package.json` does not change for a release.
 
 Installed builds check GitHub Releases on launch and every six hours. When a

@@ -60,7 +60,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        # macos-latest is Apple Silicon; the bundled ffmpeg follows the build
+        # machine, so Intel Macs need a build of their own.
+        os: [windows-latest, ubuntu-latest, macos-latest, macos-26-intel]
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
@@ -81,7 +83,17 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run dist -- --publish always "-c.extraMetadata.version=1.0.${GITHUB_RUN_NUMBER}"
 
-  # Runs only if the release job and all three builds succeeded.
+      # Both Mac jobs upload a latest-mac.yml; keep each for the publish job
+      # to merge.
+      - name: Keep the macOS update feed
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-feed-${{ runner.arch }}
+          path: release/latest-mac.yml
+          if-no-files-found: error
+
+  # Runs only if the release job and every build succeeded.
   publish:
     needs: [release, build]
     runs-on: ubuntu-latest
@@ -89,6 +101,30 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Download the macOS update feeds
+        uses: actions/download-artifact@v4
+        with:
+          pattern: mac-feed-*
+          path: mac-feeds
+
+      - name: Merge the macOS update feeds
+        shell: bash
+        run: |
+          node scripts/merge-mac-feeds.mjs latest-mac.yml mac-feeds/*/latest-mac.yml
+          gh release upload "v1.0.${GITHUB_RUN_NUMBER}" latest-mac.yml --clobber
+
       # electron-builder only warns when it skips an upload, so check that
       # each platform's update feed arrived before anyone can see the release.
       - name: Verify and publish the release

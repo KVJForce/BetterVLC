@@ -74,17 +74,18 @@ module.exports = {
   portable: {
     artifactName: '${productName}-${version}-Portable.${ext}'
   },
+  // Host architecture only: the ffmpeg binaries above are the build machine's.
   mac: {
     icon: 'resources/icon.png',
     category: 'public.app-category.video',
     target: [
       {
         target: 'dmg',
-        arch: ['x64', 'arm64']
+        arch: [process.arch]
       },
       {
         target: 'zip',
-        arch: ['x64', 'arm64']
+        arch: [process.arch]
       }
     ]
   },
