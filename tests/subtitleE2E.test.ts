@@ -50,10 +50,11 @@ beforeAll(async () => {
   server = new StreamServer()
   port = await server.start({ allowedOrigins: [] })
   token = server.mediaToken
-})
+  // The first FFmpeg run on a macOS CI runner alone can pass the 10 s default.
+}, 60_000)
 
 afterAll(async () => {
-  await server.stop()
+  await server?.stop()
   fs.rmSync(tmp, { recursive: true, force: true })
 })
 
