@@ -52,6 +52,7 @@ const api: BetterVlcApi = {
     subtitleUrl: (id, trackIndex) => ipcRenderer.invoke('media:subtitleUrl', id, trackIndex),
     prewarmSubtitle: (id, trackIndex) => ipcRenderer.invoke('media:prewarmSubtitle', id, trackIndex),
     addSubtitle: (file) => ipcRenderer.invoke('media:addSubtitle', file),
+    syncSubtitle: (id, audioIndex, spans) => ipcRenderer.invoke('media:syncSubtitle', id, audioIndex, spans),
     saveSnapshot: (dataUrl, suggested) => ipcRenderer.invoke('media:saveSnapshot', dataUrl, suggested),
     sourceId: (source) => ipcRenderer.invoke('media:sourceId', source)
   },

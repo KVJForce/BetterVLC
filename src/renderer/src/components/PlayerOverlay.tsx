@@ -32,7 +32,7 @@ import {
 } from 'lucide-react'
 import type { MediaInfo } from '../../../shared/types'
 import { BITMAP_SUBTITLE_CODECS } from '../../../shared/protocol'
-import { usePlayer } from '../store/player'
+import { describeTiming, usePlayer } from '../store/player'
 import { useSettings } from '../store/settings'
 import { useUi } from '../store/ui'
 import { playback } from '../lib/playback'
@@ -549,6 +549,10 @@ function PanelContent({
   const addExternalSubtitle = usePlayer((state) => state.addExternalSubtitle)
   const subtitleDelay = usePlayer((state) => state.subtitleDelay)
   const setSubtitleDelay = usePlayer((state) => state.setSubtitleDelay)
+  const subtitleSync = usePlayer((state) => state.subtitleSync)
+  const syncing = usePlayer((state) => state.syncing)
+  const syncSubtitle = usePlayer((state) => state.syncSubtitle)
+  const undoSubtitleSync = usePlayer((state) => state.undoSubtitleSync)
   const rate = usePlayer((state) => state.rate)
   const setRate = usePlayer((state) => state.setRate)
   const repeat = usePlayer((state) => state.repeat)
@@ -601,6 +605,13 @@ function PanelContent({
   }
 
   if (panel === 'subtitles') {
+    // Burned-in bitmap tracks have no text timings to move.
+    const shown = subtitleTracks.find((track) => track.index === subtitleIndex)
+    const canSync =
+      !!shown &&
+      !item?.isStream &&
+      !!item?.audioTracks.length &&
+      (shown.external || !BITMAP_SUBTITLE_CODECS.has(shown.codec))
     return (
       <>
         <header className="panel-head">
@@ -672,6 +683,19 @@ function PanelContent({
             onChange={(event) => setSubtitleDelay(Number(event.target.value))}
           />
         </div>
+        {canSync ? (
+          <>
+            <button className="panel-action" disabled={syncing} onClick={() => void syncSubtitle()}>
+              {syncing ? <Loader2 size={16} className="spin" /> : <AudioLines size={16} />}
+              {syncing ? 'Listening to the audio…' : 'Sync to audio'}
+            </button>
+            {subtitleSync ? (
+              <button className="panel-action subtle" onClick={undoSubtitleSync}>
+                {describeTiming(subtitleSync)} · Undo
+              </button>
+            ) : null}
+          </>
+        ) : null}
         <button className="panel-action subtle" onClick={onOpenSettings}>
           <Settings2 size={15} /> Subtitle style & language
           <ChevronRight size={15} />

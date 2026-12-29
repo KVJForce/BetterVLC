@@ -70,6 +70,8 @@ export class PlaybackController {
   private muted = false
   private audioIndex = 0
   private cues: Cue[] = []
+  /** As loaded, before any automatic re-timing. */
+  private loadedCues: Cue[] = []
   private activeCue: Cue | null = null
   private subtitleDelay = 0
   private abLoop: { a: number | null; b: number | null } = { a: null, b: null }
@@ -570,6 +572,7 @@ export class PlaybackController {
 
   async loadSubtitle(url: string | null): Promise<boolean> {
     this.cues = []
+    this.loadedCues = []
     this.setActiveCue(null)
     if (!url) return false
     try {
@@ -577,6 +580,7 @@ export class PlaybackController {
       if (!response.ok) throw new Error(await response.text().catch(() => 'Subtitle load failed'))
       const text = await response.text()
       this.cues = parseVtt(text)
+      this.loadedCues = this.cues
       this.updateCue()
       return true
     } catch (error) {
@@ -588,7 +592,23 @@ export class PlaybackController {
 
   clearSubtitle(): void {
     this.cues = []
+    this.loadedCues = []
     this.setActiveCue(null)
+  }
+
+  /** The cues with their timings as they were in the file. */
+  getLoadedCues(): Cue[] {
+    return this.loadedCues
+  }
+
+  /** Show each cue at `time * ratio + offset`; (1, 0) restores the file. */
+  retimeSubtitles(ratio: number, offset: number): void {
+    this.cues = this.loadedCues.map((cue) => ({
+      ...cue,
+      start: cue.start * ratio + offset,
+      end: cue.end * ratio + offset
+    }))
+    this.updateCue()
   }
 
   setSubtitleDelay(delay: number): void {
