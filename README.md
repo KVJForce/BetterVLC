@@ -4,9 +4,9 @@
 
 # BetterVLC
 
-**It plays your weird files. It just looks good while doing it.**
+**It plays your weird files and looks good doing it.**
 
-A desktop media player with VLC-class appetite and a calmer, more considered interface.
+A desktop media player that plays what VLC plays, with a calmer interface.
 
 [![Latest release](https://img.shields.io/github/v/release/KVJForce/BetterVLC?style=for-the-badge&color=e0a458&label=release)](https://github.com/KVJForce/BetterVLC/releases/latest)
 ![Platforms](https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-2c2c31?style=for-the-badge)
@@ -14,7 +14,7 @@ A desktop media player with VLC-class appetite and a calmer, more considered int
 
 ### [⬇️ Download the latest version](https://github.com/KVJForce/BetterVLC/releases/latest)
 
-[Features](#-what-it-does) · [Shortcuts](#%EF%B8%8F-keyboard-shortcuts) · [Under the hood](#-under-the-hood) · [Build it yourself](#%EF%B8%8F-build-it-yourself)
+[Features](#what-it-does) · [Shortcuts](#keyboard-shortcuts) · [Under the hood](#under-the-hood) · [Build it yourself](#build-it-yourself)
 
 <br>
 
@@ -24,32 +24,33 @@ A desktop media player with VLC-class appetite and a calmer, more considered int
 
 <br>
 
-## 🍿 The short version
+## The short version
 
 You have a folder. In it: an `.mkv` with three audio tracks, an `.avi` from 2006,
 and subtitles that are four seconds late. You would like to watch something
 tonight.
 
 BetterVLC plays the files VLC plays (MKV, AVI, MP4, TS, WebM, MP3, FLAC and
-more) and treats your library, player and settings like **one coherent product**
-instead of a stack of dialogs.
+more). Your library, player and settings live in the same window and look like
+they belong together.
 
 <br>
 
-## ✨ What it does
+## What it does
 
 <table>
 <tr>
 <td width="50%" valign="top">
 
-### 🎞️ Eats almost anything
-Friendly files play natively with hardware acceleration. MKV, AVI, TS, HEVC,
-multi-track audio and other troublemakers go through FFmpeg on the fly.
+### Eats almost anything
+Files the browser engine understands play natively with hardware acceleration.
+MKV, AVI, TS, HEVC, multi-track audio and other troublemakers go through FFmpeg
+on the fly.
 
 </td>
 <td width="50%" valign="top">
 
-### 👀 Look before you leap
+### Look before you leap
 Hover the timeline to see that moment. Turn on ambient glow and the video's
 colours spill into the black bars.
 
@@ -58,14 +59,14 @@ colours spill into the black bars.
 <tr>
 <td valign="top">
 
-### 💬 Subtitles that fall into place
+### Subtitles that fall into place
 *Sync to audio* listens for speech and shifts (or re-speeds) the text to match.
-No more tapping `+0.1s` forty times.
+This saves you from tapping `+0.1s` forty times.
 
 </td>
 <td valign="top">
 
-### 🎨 Subtitles that look right
+### Subtitles that look right
 SRT, ASS, SSA and VTT, embedded or external. Pick the typeface, size, colour,
 outline and background, or let auto-selection choose the track.
 
@@ -74,14 +75,14 @@ outline and background, or let auto-selection choose the track.
 <tr>
 <td valign="top">
 
-### 📚 A real library
+### A real library
 Add folders and BetterVLC scans them, watches for changes, remembers where you
 stopped, and sorts by recency, title or length.
 
 </td>
 <td valign="top">
 
-### 📡 Streams and playlists
+### Streams and playlists
 HTTP(S), HLS, RTSP, RTMP and UDP URLs, plus M3U/M3U8 and PLS playlists.
 
 </td>
@@ -89,14 +90,14 @@ HTTP(S), HLS, RTSP, RTMP and UDP URLs, plus M3U/M3U8 and PLS playlists.
 <tr>
 <td valign="top">
 
-### 🎛️ All the knobs
+### All the knobs
 Chapters, A–B loop, 0.25× to 4× speed, 10-band equalizer, rotation, zoom,
 colour filters, snapshots, picture-in-picture and a mini player.
 
 </td>
 <td valign="top">
 
-### 🖥️ Behaves like a desktop app
+### Behaves like a desktop app
 Frameless window, media keys, drag-and-drop, "Open with", single instance, and
 it remembers where you left the window.
 
@@ -106,36 +107,36 @@ it remembers where you left the window.
 
 <br>
 
-## 📸 Take a look
+## Take a look
 
-**Home.** Your files, with pictures. Revolutionary, we know.
+The home screen shows your files with pictures. Revolutionary, we know.
 
 <img src="docs/images/home.png" alt="Home screen with a grid of recently added videos" width="100%">
 
-**`Ctrl+K`.** Type what you want. Skip the menu safari.
+Press `Ctrl+K` and type what you want, with no menu safari.
 
 <img src="docs/images/command-palette.png" alt="Command palette listing playback and navigation actions" width="100%">
 
-Dark and light themes, and five accents: **Lamp**, **Ice**, **Rose**, **Moss**
-and **Slate**.
+There are dark and light themes and five accents: Lamp, Ice, Rose, Moss and
+Slate.
 
 <br>
 
-## 📦 Install
+## Install
 
 Grab a build from the [latest release](https://github.com/KVJForce/BetterVLC/releases/latest):
 
 | You're on   | Pick this                                |
 | ----------- | ---------------------------------------- |
-| 🪟 Windows  | `Setup.exe` (installer) or `Portable.exe` |
-| 🍎 macOS    | `.dmg` (`arm64` for Apple Silicon)       |
-| 🐧 Linux    | `.AppImage` or `.deb`                    |
+| Windows     | `Setup.exe` (installer) or `Portable.exe` |
+| macOS       | `.dmg` (`arm64` for Apple Silicon)       |
+| Linux       | `.AppImage` or `.deb`                    |
 
 > [!NOTE]
 > Releases are unsigned, so your operating system may warn you the first time.
 > On Windows, that is SmartScreen.
 
-**Updates take care of themselves.** Installed builds check GitHub Releases on
+Updates take care of themselves. Installed builds check GitHub Releases on
 launch and every six hours, download in the background, and offer **Restart now**
 or **Later** (which installs when you quit). Portable builds run from a
 temporary directory and do not update themselves. Builds made before the updater
@@ -143,9 +144,9 @@ existed need one last manual install.
 
 <br>
 
-## ⌨️ Keyboard shortcuts
+## Keyboard shortcuts
 
-Your mouse can take the evening off.
+Your mouse can take the evening off if you learn these.
 
 | Keys           | Action                          |
 | -------------- | ------------------------------- |
@@ -180,7 +181,7 @@ Your mouse can take the evening off.
 
 <br>
 
-## 🔧 Under the hood
+## Under the hood
 
 ```mermaid
 flowchart LR
@@ -201,13 +202,13 @@ flowchart LR
 | Media      | HTML5 `<video>`, Media Source Extensions, FFmpeg / FFprobe |
 | Typography | Inter Variable, Space Grotesk Variable (bundled)           |
 
-BetterVLC does **not** bind libVLC. VLC's source and installed binaries were used
+BetterVLC does not bind libVLC. VLC's source and installed binaries were used
 as behavioural references for things like A–B loop, chapter navigation, track
 selection, playback speed and snapshots.
 
 <br>
 
-## 🛠️ Build it yourself
+## Build it yourself
 
 ```bash
 npm install
@@ -263,16 +264,16 @@ stays a draft that users never see. The version is injected at build time, so
 
 <br>
 
-## 🚧 What it doesn't do (on purpose)
+## What it doesn't do (on purpose)
 
 <details>
-<summary><b>The honest list</b></summary>
+<summary><b>Show the limitations</b></summary>
 
 <br>
 
 - DRM-protected content and Blu-ray menus are out of scope.
 - *Sync to audio* needs a local file and a text subtitle track. It corrects one
-  overall shift and frame-rate drift, not timing that changes partway through,
+  overall shift and frame-rate drift. It cannot fix timing that changes partway through,
   such as around added or removed scenes.
 - Bitmap subtitle formats (PGS, VobSub) are detected but cannot be converted to
   text for the custom overlay.
@@ -294,7 +295,7 @@ stays a draft that users never see. The version is injected at build time, so
 
 <div align="center">
 
-**MIT licensed.** Now go watch something. 🍿
+MIT licensed. Now go watch something. 🍿
 
 <sub>BetterVLC is an independent project inspired by the legendary VLC media player.<br>
 It is not affiliated with or endorsed by VideoLAN.</sub>
