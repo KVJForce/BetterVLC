@@ -8,6 +8,8 @@ import { getSource, rememberSource } from './registry'
 import { binaryPath, isMediaFile } from './config'
 import { readPlaylist } from './playlists'
 import { startUpdates } from './updater'
+import { syncSubtitle } from './syncSubtitle'
+import type { Span } from '../shared/subtitleSync'
 import { shouldCopyVideo, transcodeLevel, transcodeMime } from './playbackPolicy'
 import { loadWindowState, saveWindowState } from './windowState'
 import { Routes, clampMaxHeight, mimeForFile } from '../shared/protocol'
@@ -413,6 +415,12 @@ function registerIpc(): void {
     if (!info) return false
     server.prewarmSubtitle(info, trackIndex)
     return true
+  })
+
+  ipcMain.handle('media:syncSubtitle', (_e, id: string, audioIndex: number, spans: Span[]) => {
+    const info = getSource(id)
+    if (!info || !Array.isArray(spans)) throw new Error('Nothing to sync')
+    return syncSubtitle(info, audioIndex, spans)
   })
 
   ipcMain.handle('media:addSubtitle', (_e, file: string) => {

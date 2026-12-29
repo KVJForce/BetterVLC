@@ -4,6 +4,8 @@ import { RESUME_MIN_POSITION, resumePoint } from '../../../shared/resume'
 import type { MediaInfo, SubtitleTrackInfo } from '../../../shared/types'
 import { playback, type PlaybackSnapshot } from '../lib/playback'
 import type { Cue } from '../lib/subtitles'
+import { savedTiming, saveTiming, type Timing } from '../lib/savedSync'
+import { isSpoken, type Span } from '../../../shared/subtitleSync'
 import { useHistory, historyEntry } from './history'
 import { useSettings } from './settings'
 import { useUi } from './ui'
@@ -36,6 +38,9 @@ interface PlayerState {
   subtitleTracks: SubtitleTrackInfo[]
   cue: Cue | null
   subtitleDelay: number
+  /** Automatic re-timing in effect for the shown track. */
+  subtitleSync: Timing | null
+  syncing: boolean
   repeat: RepeatMode
   abLoop: { a: number | null; b: number | null }
   filters: VideoFilters
@@ -59,6 +64,8 @@ interface PlayerState {
   setSubtitle: (index: number) => void
   addExternalSubtitle: () => Promise<void>
   setSubtitleDelay: (delay: number) => void
+  syncSubtitle: () => Promise<void>
+  undoSubtitleSync: () => void
   setRepeat: (mode: RepeatMode) => void
   setABLoop: (loop: { a: number | null; b: number | null }) => void
   setFilters: (patch: Partial<VideoFilters>) => void
@@ -76,6 +83,15 @@ interface PlayerState {
 
 const defaultFilters: VideoFilters = { brightness: 1, contrast: 1, saturation: 1 }
 let initialized = false
+
+function trackKey(itemId: string, track: SubtitleTrackInfo): string {
+  return `${itemId}:${track.external ? track.title : track.index}`
+}
+
+export function describeTiming({ ratio, offset }: Timing): string {
+  const shift = `Moved ${Math.abs(offset).toFixed(1)} s ${offset < 0 ? 'earlier' : 'later'}`
+  return ratio === 1 ? shift : `${shift}, speed adjusted by ${((ratio - 1) * 100).toFixed(1)}%`
+}
 
 export const usePlayer = create<PlayerState>((set, get) => ({
   item: null,
@@ -96,6 +112,8 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   subtitleTracks: [],
   cue: null,
   subtitleDelay: useSettings.getState().subtitle.delay,
+  subtitleSync: null,
+  syncing: false,
   repeat: 'off',
   abLoop: { a: null, b: null },
   filters: { ...defaultFilters },
@@ -363,6 +381,9 @@ export const usePlayer = create<PlayerState>((set, get) => ({
       url = await window.api.media.subtitleUrl(item.id, track.index)
     }
     const loaded = await playback.loadSubtitle(url)
+    const timing = loaded ? savedTiming(trackKey(item.id, track)) : null
+    if (timing) playback.retimeSubtitles(timing.ratio, timing.offset)
+    set({ subtitleSync: timing })
     if (!loaded) {
       set({ subtitleIndex: -1, cue: null })
       if (!url) {
@@ -410,6 +431,54 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     set({ subtitleDelay: value })
     playback.setSubtitleDelay(value)
     useSettings.getState().updateSubtitle({ delay: value })
+  },
+
+  syncSubtitle: async () => {
+    const { item, audioIndex, subtitleIndex, syncing } = get()
+    const track = get().subtitleTracks.find((entry) => entry.index === subtitleIndex)
+    if (!item || !track || syncing) return
+    const toast = useUi.getState().toast
+    const spans = playback
+      .getLoadedCues()
+      .filter((cue) => isSpoken(cue.text))
+      .map((cue): Span => [cue.start, cue.end])
+    set({ syncing: true })
+    try {
+      const result = await window.api.media.syncSubtitle(item.id, audioIndex, spans)
+      // The viewer may have moved on while the audio was being read.
+      if (get().item?.id !== item.id || get().subtitleIndex !== subtitleIndex) return
+      if (!result.confident) {
+        toast({
+          title: 'Could not match the subtitles',
+          description: 'No timing fits the speech well enough, so nothing was changed.',
+          tone: 'error'
+        })
+        return
+      }
+      const timing = { ratio: result.ratio, offset: result.offset }
+      saveTiming(trackKey(item.id, track), timing)
+      playback.retimeSubtitles(timing.ratio, timing.offset)
+      set({ subtitleSync: timing })
+      get().setSubtitleDelay(0)
+      toast({ title: 'Subtitles synced', description: describeTiming(timing), tone: 'success' })
+    } catch (error) {
+      toast({
+        title: 'Could not sync subtitles',
+        description: error instanceof Error ? error.message : String(error),
+        tone: 'error'
+      })
+    } finally {
+      set({ syncing: false })
+    }
+  },
+
+  undoSubtitleSync: () => {
+    const { item, subtitleIndex } = get()
+    const track = get().subtitleTracks.find((entry) => entry.index === subtitleIndex)
+    if (!item || !track) return
+    saveTiming(trackKey(item.id, track), null)
+    playback.retimeSubtitles(1, 0)
+    set({ subtitleSync: null })
   },
 
   setRepeat: (mode) => set({ repeat: mode }),

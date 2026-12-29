@@ -1,3 +1,4 @@
+import type { Span, SyncResult } from './subtitleSync'
 import type {
   AppInfo,
   ExternalSubtitle,
@@ -63,6 +64,7 @@ export interface BetterVlcApi {  baseUrl: string
     /** Start WebVTT extraction in the background; false when not applicable. */
     prewarmSubtitle(id: string, trackIndex: number): Promise<boolean>
     addSubtitle(file: string): Promise<ExternalSubtitle>
+    syncSubtitle(id: string, audioIndex: number, spans: Span[]): Promise<SyncResult>
     saveSnapshot(dataUrl: string, suggested: string): Promise<string | null>
     sourceId(source: string): Promise<string>
   }
